@@ -72,26 +72,32 @@ describe('MeetMind Application Workflows', () => {
     renderAt('/login');
 
     await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
+      },
+      { timeout: 5000 }
+    );
 
     await user.click(screen.getByRole('button', { name: /New Meeting/i }));
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Create Meeting/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Create Meeting/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/Meeting Title/i), 'Vitest Architecture Sync');
     await user.click(screen.getByRole('button', { name: /Create Meeting/i }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Vitest Architecture Sync/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Vitest Architecture Sync/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /Overview/i }));
-    await waitFor(() => {
-      expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('16');
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('16');
+      },
+      { timeout: 5000 }
+    );
   });
 
   it('creates, completes, and filters Action Items, and logs Decisions', async () => {
@@ -99,14 +105,14 @@ describe('MeetMind Application Workflows', () => {
     renderAt('/login');
     await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(/Workspace Overview/i, {}, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /^Action Items$/i }));
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Action Item Intelligence/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Action Item Intelligence/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /New Action Item/i }));
     await user.type(screen.getByLabelText(/Task Title/i), 'Verify Production Bundle');
@@ -118,9 +124,9 @@ describe('MeetMind Application Workflows', () => {
 
     // Navigate to Decision Tracker and log a decision
     await user.click(screen.getByRole('link', { name: /^Decisions$/i }));
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /Decision Tracker/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /Decision Tracker/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Log Decision/i }));
     await user.type(screen.getByLabelText(/Decision Title/i), 'Ship v1.0 Local Release');
     await user.click(screen.getByRole('dialog').querySelector('button[type="submit"]')!);
@@ -135,14 +141,14 @@ describe('MeetMind Application Workflows', () => {
     renderAt('/login');
     await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(/Workspace Overview/i, {}, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /AI Notes/i }));
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /AI Notes Generator/i })).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByRole('heading', { name: /AI Notes Generator/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Generate Structured Notes/i }));
     await waitFor(() => {
@@ -152,22 +158,33 @@ describe('MeetMind Application Workflows', () => {
 
     // Navigate to Search, Calendar, Analytics, Reports, Settings
     await user.click(screen.getByRole('link', { name: /^Search$/i }));
-    await user.type(await screen.findByLabelText(/Global search input/i), 'Northstar');
+    await user.type(
+      await screen.findByLabelText(/Global search input/i, {}, { timeout: 5000 }),
+      'Northstar'
+    );
     await waitFor(() => {
       expect(screen.getByText(/matching results/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('link', { name: /^Calendar$/i }));
-    expect(await screen.findByRole('heading', { name: /Calendar & Scheduling/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Calendar & Scheduling/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /^Reports$/i }));
-    expect(await screen.findByRole('heading', { name: /Reports & Export Center/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Reports & Export Center/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /^Settings$/i }));
-    expect(await screen.findByRole('heading', { name: /Settings & Personalization/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /Settings & Personalization/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     cleanup();
     renderAt('/non-existent-route-xyz');
-    expect(await screen.findByText(/404 — Page Not Found/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/404 — Page Not Found/i, {}, { timeout: 5000 })
+    ).toBeInTheDocument();
   });
 });

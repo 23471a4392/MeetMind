@@ -41,6 +41,14 @@ function openDatabase(): Promise<IDBDatabase | null> {
   });
 }
 
+export interface StorageDiagnostics {
+  quotaSupported: boolean;
+  usageBytes: number;
+  quotaBytes: number;
+  audioCount: number;
+  audioBytes: number;
+}
+
 export interface DataRepository {
   loadWorkspaceState(): Promise<MeetMindDatabaseState>;
   saveWorkspaceState(state: MeetMindDatabaseState): Promise<void>;
@@ -49,6 +57,8 @@ export interface DataRepository {
   getAudioRecording(id: string): Promise<AudioRecordingRecord | null>;
   listAudioRecordings(): Promise<AudioRecordingRecord[]>;
   deleteAudioRecording(id: string): Promise<void>;
+  pruneOrphanedAudioRecordings(referencedIds: string[]): Promise<number>;
+  getStorageDiagnostics(): Promise<StorageDiagnostics>;
   loadPreferences(): UserPreferences;
   savePreferences(prefs: UserPreferences): void;
   listUsers(): UserProfile[];
@@ -180,6 +190,45 @@ class LocalFirstRepository implements DataRepository {
         resolve();
       }
     });
+  }
+
+  async pruneOrphanedAudioRecordings(referencedIds: string[]): Promise<number> {
+    const keep = new Set(referencedIds);
+    const recordings = await this.listAudioRecordings();
+    let removed = 0;
+    for (const rec of recordings) {
+      if (!keep.has(rec.id)) {
+        await this.deleteAudioRecording(rec.id);
+        removed += 1;
+      }
+    }
+    return removed;
+  }
+
+  async getStorageDiagnostics(): Promise<StorageDiagnostics> {
+    const recordings = await this.listAudioRecordings();
+    const audioBytes = recordings.reduce((sum, r) => sum + (r.blob?.size ?? 0), 0);
+    if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.estimate === 'function') {
+      try {
+        const est = await navigator.storage.estimate();
+        return {
+          quotaSupported: true,
+          usageBytes: est.usage ?? 0,
+          quotaBytes: est.quota ?? 0,
+          audioCount: recordings.length,
+          audioBytes,
+        };
+      } catch {
+        // fall through to unsupported fallback
+      }
+    }
+    return {
+      quotaSupported: false,
+      usageBytes: audioBytes,
+      quotaBytes: 0,
+      audioCount: recordings.length,
+      audioBytes,
+    };
   }
 
   loadPreferences(): UserPreferences {

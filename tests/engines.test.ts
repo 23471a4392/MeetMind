@@ -4,6 +4,7 @@ import { buildAnalyticsDatasets, computeDashboardKPIs, getEffectiveTaskStatus } 
 import { buildReportPayload, createReportBlob, serializeCsv } from '../src/services/exportEngine';
 import { generateStructuredNotes, regenerateSingleSection } from '../src/services/notesEngine';
 import { runGlobalSearch } from '../src/services/searchEngine';
+import { dataRepository } from '../src/services/storage';
 import {
   parseTranscriptFileContent,
   renameSpeakerInSegments,
@@ -158,5 +159,33 @@ describe('Global Search & Multi-Format Export Engine', () => {
     expect(csv.filename.endsWith('.csv')).toBe(true);
     expect(txt.filename.endsWith('.txt')).toBe(true);
     expect(json.filename.endsWith('.json')).toBe(true);
+  });
+});
+
+describe('Storage Quota & Orphan Audio Pruning', () => {
+  it('prunes unreferenced audio recordings while keeping linked ones', async () => {
+    await dataRepository.saveAudioRecording({
+      id: 'aud-keep',
+      title: 'Linked Audio',
+      mimeType: 'audio/webm',
+      durationSeconds: 12,
+      blob: new Blob(['keep-audio'], { type: 'audio/webm' }),
+      createdAt: new Date().toISOString(),
+    });
+    await dataRepository.saveAudioRecording({
+      id: 'aud-orphan',
+      title: 'Orphan Audio',
+      mimeType: 'audio/webm',
+      durationSeconds: 8,
+      blob: new Blob(['orphan-audio'], { type: 'audio/webm' }),
+      createdAt: new Date().toISOString(),
+    });
+
+    const removed = await dataRepository.pruneOrphanedAudioRecordings(['aud-keep']);
+    expect(removed).toBe(1);
+    const remaining = await dataRepository.listAudioRecordings();
+    expect(remaining.map((r) => r.id)).toEqual(['aud-keep']);
+    const diag = await dataRepository.getStorageDiagnostics();
+    expect(diag.audioCount).toBe(1);
   });
 });

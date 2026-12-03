@@ -1,11 +1,19 @@
-import React, { useState } from 'react';
-import { Download, RotateCcw, ShieldAlert, Upload } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Download, HardDrive, RotateCcw, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useApp } from '../context/AppContext';
 import { triggerBrowserDownload } from '../services/exportEngine';
+import { dataRepository, type StorageDiagnostics } from '../services/storage';
 import type { UserPreferences } from '../types';
 import { toLocalDateKey } from '../utils/date';
 import { MAX_BACKUP_FILE_BYTES } from '../utils/security';
+
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
 
 export const SettingsPage: React.FC = () => {
   const {
@@ -18,6 +26,17 @@ export const SettingsPage: React.FC = () => {
   } = useApp();
 
   const [resetOpen, setResetOpen] = useState(false);
+  const [pruneOpen, setPruneOpen] = useState(false);
+  const [diagnostics, setDiagnostics] = useState<StorageDiagnostics | null>(null);
+
+  const refreshDiagnostics = useCallback(async () => {
+    const stats = await dataRepository.getStorageDiagnostics();
+    setDiagnostics(stats);
+  }, []);
+
+  useEffect(() => {
+    void refreshDiagnostics();
+  }, [refreshDiagnostics, db.transcripts.length]);
 
   const handleExportBackup = () => {
     const payload = JSON.stringify(db, null, 2);
@@ -219,15 +238,74 @@ export const SettingsPage: React.FC = () => {
 
               <button
                 type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setPruneOpen(true)}
+              >
+                <Trash2 size={14} /> Prune Orphaned Audio
+              </button>
+
+              <button
+                type="button"
                 className="btn btn-danger btn-sm"
                 onClick={() => setResetOpen(true)}
               >
                 <RotateCcw size={14} /> Reset to Demo Data
               </button>
             </div>
+
+            {diagnostics && (
+              <div
+                style={{
+                  marginTop: 14,
+                  padding: '10px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-app)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  flexWrap: 'wrap',
+                  fontSize: 12,
+                }}
+              >
+                <span className="flex items-center gap-2">
+                  <HardDrive size={14} />
+                  <strong>Browser Storage Diagnostics:</strong>{' '}
+                  {diagnostics.quotaSupported
+                    ? `${formatBytes(diagnostics.usageBytes)} used of ${formatBytes(diagnostics.quotaBytes)}`
+                    : `${formatBytes(diagnostics.audioBytes)} audio stored`}
+                </span>
+                <span className="muted">
+                  Recorded audio blobs: {diagnostics.audioCount} ({formatBytes(diagnostics.audioBytes)})
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={pruneOpen}
+        title="Prune Orphaned Audio Recordings"
+        message="Delete locally stored audio recordings that are no longer linked to any saved transcript?"
+        confirmLabel="Prune Audio"
+        onCancel={() => setPruneOpen(false)}
+        onConfirm={async () => {
+          const referenced = db.transcripts
+            .map((t) => t.audioRecordingId)
+            .filter((id): id is string => Boolean(id));
+          const removed = await dataRepository.pruneOrphanedAudioRecordings(referenced);
+          await refreshDiagnostics();
+          setPruneOpen(false);
+          notifyToast(
+            removed > 0
+              ? `Removed ${removed} orphaned audio recording(s)`
+              : 'No orphaned audio recordings found',
+            'info'
+          );
+        }}
+      />
 
       <ConfirmDialog
         open={resetOpen}
