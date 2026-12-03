@@ -24,8 +24,19 @@ export const SearchPage: React.FC = () => {
   const { db, recordSearchQuery, clearSearchHistory } = useApp();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchResultCategory>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [participant, setParticipant] = useState('');
 
-  const hits = useMemo(() => runGlobalSearch(db, query, category), [db, query, category]);
+  const hits = useMemo(
+    () =>
+      runGlobalSearch(db, query, category, {
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
+        participant: participant || undefined,
+      }),
+    [db, query, category, dateFrom, dateTo, participant]
+  );
   const suggestions = useMemo(() => getSearchSuggestions(db), [db]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -65,7 +76,7 @@ export const SearchPage: React.FC = () => {
             </button>
           </div>
 
-          <div className="flex items-center justify-between gap-2 wrap">
+          <div className="flex items-center justify-between gap-2 wrap" style={{ marginBottom: 10 }}>
             <div className="tabs" role="tablist" aria-label="Search category filter">
               {CATEGORIES.map((c) => (
                 <button
@@ -82,6 +93,52 @@ export const SearchPage: React.FC = () => {
               <span className="muted" style={{ fontSize: 12 }}>
                 {hits.length} matching results
               </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 wrap">
+            <select
+              className="select"
+              style={{ width: 'auto', minWidth: 160 }}
+              value={participant}
+              onChange={(e) => setParticipant(e.target.value)}
+              aria-label="Filter search by participant"
+            >
+              <option value="">Any Participant / Owner</option>
+              {db.participants.map((p) => (
+                <option key={p.id} value={p.name}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="date"
+              className="input"
+              style={{ width: 'auto' }}
+              value={dateFrom}
+              onChange={(e) => setDateFrom(e.target.value)}
+              aria-label="Filter from date"
+            />
+            <input
+              type="date"
+              className="input"
+              style={{ width: 'auto' }}
+              value={dateTo}
+              onChange={(e) => setDateTo(e.target.value)}
+              aria-label="Filter to date"
+            />
+            {(participant || dateFrom || dateTo) && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setParticipant('');
+                  setDateFrom('');
+                  setDateTo('');
+                }}
+              >
+                Reset Filters
+              </button>
             )}
           </div>
         </div>
