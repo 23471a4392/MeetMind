@@ -1,14 +1,21 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Info, Save, Settings, User } from 'lucide-react';
+import { Info, KeyRound, Save, Settings, User } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { evaluatePasswordStrength } from '../utils/security';
 
 export const ProfilePage: React.FC = () => {
-  const { currentUser, db, updateProfile } = useApp();
+  const { currentUser, db, updateProfile, changePassword } = useApp();
 
   const [name, setName] = useState(currentUser?.name ?? '');
   const [role, setRole] = useState(currentUser?.role ?? '');
   const [department, setDepartment] = useState(currentUser?.department ?? '');
+
+  const [currentPass, setCurrentPass] = useState('');
+  const [newPass, setNewPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
+  const [passError, setPassError] = useState('');
+  const [passSuccess, setPassSuccess] = useState('');
 
   if (!currentUser) {
     return (
@@ -25,6 +32,7 @@ export const ProfilePage: React.FC = () => {
 
   const assignedTasks = db.tasks.filter((t) => t.assignee === currentUser.name);
   const completedTasks = assignedTasks.filter((t) => t.status === 'Completed').length;
+  const strength = evaluatePasswordStrength(newPass);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,12 +40,31 @@ export const ProfilePage: React.FC = () => {
     updateProfile({ name, role, department });
   };
 
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPassError('');
+    setPassSuccess('');
+    if (newPass !== confirmPass) {
+      setPassError('New passwords do not match.');
+      return;
+    }
+    const res = changePassword(currentPass, newPass);
+    if (!res.ok) {
+      setPassError(res.error || 'Could not update password.');
+      return;
+    }
+    setCurrentPass('');
+    setNewPass('');
+    setConfirmPass('');
+    setPassSuccess('Password updated locally.');
+  };
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1 className="page-title">User Profile</h1>
-          <p className="page-subtitle">Manage your display name, role, and department metadata.</p>
+          <p className="page-subtitle">Manage your display name, role, department, and password.</p>
         </div>
         <Link to="/settings" className="btn btn-secondary btn-sm">
           <Settings size={14} /> Workspace Settings
@@ -85,64 +112,138 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="card" style={{ gridColumn: 'span 2' }}>
-          <div className="card-header">
-            <strong className="card-title">
-              <User size={15} /> Edit Profile Details
-            </strong>
-          </div>
-          <div className="card-body">
-            <div className="notice-banner" style={{ marginBottom: 14 }}>
-              <Info size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
-              <span>
-                Demo profile stored locally in browser LocalStorage. Email identifier is fixed for
-                this demo session.
-              </span>
+        <div style={{ gridColumn: 'span 2', display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleSubmit} className="card">
+            <div className="card-header">
+              <strong className="card-title">
+                <User size={15} /> Edit Profile Details
+              </strong>
             </div>
+            <div className="card-body">
+              <div className="notice-banner" style={{ marginBottom: 14 }}>
+                <Info size={15} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+                <span>
+                  Demo profile stored locally in browser LocalStorage. Email identifier is fixed for
+                  this demo session.
+                </span>
+              </div>
 
-            <div className="form-group">
-              <label className="form-label" htmlFor="prof-name">
-                Full Name *
-              </label>
-              <input
-                id="prof-name"
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="grid grid-cols-2" style={{ gap: 12 }}>
               <div className="form-group">
-                <label className="form-label" htmlFor="prof-role">
-                  Role / Title
+                <label className="form-label" htmlFor="prof-name">
+                  Full Name *
                 </label>
                 <input
-                  id="prof-role"
+                  id="prof-name"
                   className="input"
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
                 />
               </div>
+
+              <div className="grid grid-cols-2" style={{ gap: 12 }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prof-role">
+                    Role / Title
+                  </label>
+                  <input
+                    id="prof-role"
+                    className="input"
+                    value={role}
+                    onChange={(e) => setRole(e.target.value)}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prof-dept">
+                    Department
+                  </label>
+                  <input
+                    id="prof-dept"
+                    className="input"
+                    value={department}
+                    onChange={(e) => setDepartment(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <button type="submit" className="btn btn-primary btn-sm">
+                <Save size={14} /> Save Profile
+              </button>
+            </div>
+          </form>
+
+          <form onSubmit={handleChangePassword} className="card">
+            <div className="card-header">
+              <strong className="card-title">
+                <KeyRound size={15} /> Change Demo Password
+              </strong>
+            </div>
+            <div className="card-body">
               <div className="form-group">
-                <label className="form-label" htmlFor="prof-dept">
-                  Department
+                <label className="form-label" htmlFor="prof-curr-pass">
+                  Current Password
                 </label>
                 <input
-                  id="prof-dept"
+                  id="prof-curr-pass"
+                  type="password"
                   className="input"
-                  value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
+                  value={currentPass}
+                  onChange={(e) => setCurrentPass(e.target.value)}
+                  required
                 />
               </div>
-            </div>
 
-            <button type="submit" className="btn btn-primary btn-sm">
-              <Save size={14} /> Save Profile
-            </button>
-          </div>
-        </form>
+              <div className="grid grid-cols-2" style={{ gap: 12 }}>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prof-new-pass">
+                    New Password
+                  </label>
+                  <input
+                    id="prof-new-pass"
+                    type="password"
+                    className="input"
+                    value={newPass}
+                    onChange={(e) => setNewPass(e.target.value)}
+                    required
+                  />
+                  {newPass && (
+                    <span className="form-hint">
+                      Strength: <strong>{strength.label}</strong>
+                    </span>
+                  )}
+                </div>
+                <div className="form-group">
+                  <label className="form-label" htmlFor="prof-confirm-pass">
+                    Confirm New Password
+                  </label>
+                  <input
+                    id="prof-confirm-pass"
+                    type="password"
+                    className="input"
+                    value={confirmPass}
+                    onChange={(e) => setConfirmPass(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+
+              {passError && (
+                <div className="form-error" role="alert" style={{ marginBottom: 10 }}>
+                  {passError}
+                </div>
+              )}
+              {passSuccess && (
+                <div style={{ color: 'var(--accent-emerald)', fontSize: 12, marginBottom: 10 }}>
+                  {passSuccess}
+                </div>
+              )}
+
+              <button type="submit" className="btn btn-secondary btn-sm">
+                <KeyRound size={14} /> Update Password
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );
