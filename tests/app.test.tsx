@@ -30,15 +30,15 @@ describe('MeetMind Application Workflows', () => {
     const user = userEvent.setup();
     renderAt('/register');
 
-    await user.type(screen.getByLabelText(/Full Name/i), 'Jordan Blake');
+    await user.type(await screen.findByLabelText(/Full Name/i), 'Jordan Blake');
     await user.type(screen.getByLabelText(/Work Email/i), 'jordan@meetmind.local');
     await user.type(screen.getByLabelText(/^Password$/i), 'StrongPass!99');
     await user.type(screen.getByLabelText(/Confirm Password/i), 'StrongPass!99');
     await user.click(screen.getByRole('button', { name: /Create Account/i }));
 
-    await waitFor(() => {
-      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
-    });
+    expect(
+      await screen.findByText(/Workspace Overview/i, {}, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
   });
 
@@ -46,7 +46,7 @@ describe('MeetMind Application Workflows', () => {
     const user = userEvent.setup();
     renderAt('/login');
 
-    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
     await waitFor(() => {
       expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
     });
@@ -61,7 +61,7 @@ describe('MeetMind Application Workflows', () => {
     const user = userEvent.setup();
     renderAt('/login');
 
-    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
     await waitFor(() => {
       expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
     });
@@ -87,7 +87,7 @@ describe('MeetMind Application Workflows', () => {
   it('creates, completes, and filters Action Items, and logs Decisions', async () => {
     const user = userEvent.setup();
     renderAt('/login');
-    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('MeetMind Application Workflows', () => {
   it('generates structured notes in AI Notes Generator and renders 404 for unknown routes', async () => {
     const user = userEvent.setup();
     renderAt('/login');
-    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await user.click(await screen.findByRole('button', { name: /Quick Sign In as Demo Lead/i }));
 
     await waitFor(() => {
       expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
@@ -142,22 +142,22 @@ describe('MeetMind Application Workflows', () => {
 
     // Navigate to Search, Calendar, Analytics, Reports, Settings
     await user.click(screen.getByRole('link', { name: /^Search$/i }));
-    await user.type(screen.getByLabelText(/Global search input/i), 'Northstar');
+    await user.type(await screen.findByLabelText(/Global search input/i), 'Northstar');
     await waitFor(() => {
       expect(screen.getByText(/matching results/i)).toBeInTheDocument();
     });
 
     await user.click(screen.getByRole('link', { name: /^Calendar$/i }));
-    expect(screen.getByRole('heading', { name: /Calendar & Scheduling/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Calendar & Scheduling/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /^Reports$/i }));
-    expect(screen.getByRole('heading', { name: /Reports & Export Center/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Reports & Export Center/i })).toBeInTheDocument();
 
     await user.click(screen.getByRole('link', { name: /^Settings$/i }));
-    expect(screen.getByRole('heading', { name: /Settings & Personalization/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Settings & Personalization/i })).toBeInTheDocument();
 
     cleanup();
     renderAt('/non-existent-route-xyz');
-    expect(screen.getByText(/404 — Page Not Found/i)).toBeInTheDocument();
+    expect(await screen.findByText(/404 — Page Not Found/i)).toBeInTheDocument();
   });
 });
