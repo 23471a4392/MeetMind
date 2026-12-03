@@ -6,6 +6,7 @@ import {
   CheckSquare,
   Clock,
   Copy,
+  Download,
   Edit3,
   FileText,
   Mic,
@@ -27,6 +28,9 @@ import {
 } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import { getEffectiveTaskStatus } from '../services/analytics';
+import { triggerBrowserDownload } from '../services/exportEngine';
+import { buildIcsCalendar } from '../services/icsExport';
+import { sanitizeFilename } from '../utils/security';
 import type { AttendanceStatus } from '../types';
 import {
   calculateDurationMinutes,
@@ -112,6 +116,19 @@ export const MeetingDetailPage: React.FC = () => {
           <Link to={`/meetings/${meeting.id}/edit`} className="btn btn-secondary btn-sm">
             <Edit3 size={14} /> Edit
           </Link>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const ics = buildIcsCalendar([meeting], meeting.title);
+              triggerBrowserDownload(
+                new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
+                `${sanitizeFilename(meeting.title)}.ics`
+              );
+            }}
+          >
+            <Download size={14} /> Export .ics
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
