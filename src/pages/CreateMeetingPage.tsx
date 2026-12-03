@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, ArrowLeft, Plus, Save, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import type { MeetingStatus, MeetingType } from '../types';
-import { detectMeetingConflicts, pad2, toLocalDateKey } from '../utils/date';
+import { detectMeetingConflicts, pad2, suggestNextAvailableSlot, toLocalDateKey } from '../utils/date';
 import { sanitizeSingleLine } from '../utils/security';
 
 const TYPES: MeetingType[] = [
@@ -29,7 +29,7 @@ function addMinutesToTime(startTime: string, minutes: number): string {
 export const CreateMeetingPage: React.FC = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const { db, currentUser, preferences, createMeeting, updateMeeting } = useApp();
+  const { db, currentUser, preferences, createMeeting, updateMeeting, notifyToast } = useApp();
   const navigate = useNavigate();
 
   const existing = useMemo(() => (id ? db.meetings.find((m) => m.id === id) : undefined), [db.meetings, id]);
@@ -171,13 +171,39 @@ export const CreateMeetingPage: React.FC = () => {
             borderColor: 'var(--accent-amber)',
             background: 'var(--accent-amber-soft)',
             color: 'var(--text-primary)',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
           }}
         >
-          <AlertTriangle size={16} style={{ color: 'var(--accent-amber)', flexShrink: 0 }} />
-          <span>
-            <strong>Schedule conflict detected:</strong> Overlaps with{' '}
-            {conflicts.map((c) => `"${c.title}" (${c.startTime}–${c.endTime})`).join(', ')}.
+          <span className="flex items-center gap-2">
+            <AlertTriangle size={16} style={{ color: 'var(--accent-amber)', flexShrink: 0 }} />
+            <span>
+              <strong>Schedule conflict detected:</strong> Overlaps with{' '}
+              {conflicts.map((c) => `"${c.title}" (${c.startTime}–${c.endTime})`).join(', ')}.
+            </span>
           </span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const slot = suggestNextAvailableSlot(
+                date,
+                preferences.defaultMeetingDuration,
+                db.meetings,
+                existing?.id
+              );
+              if (!slot) {
+                notifyToast('No open slot found between 09:00 and 18:00 on this date.', 'error');
+                return;
+              }
+              setStartTime(slot.startTime);
+              setEndTime(slot.endTime);
+              notifyToast(`Applied available slot ${slot.startTime}–${slot.endTime}`, 'success');
+            }}
+          >
+            Suggest Free Slot
+          </button>
         </div>
       )}
 

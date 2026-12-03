@@ -11,6 +11,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Modal } from '../components/Modal';
 import { MeetingStatusBadge, TaskStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import { getEffectiveTaskStatus } from '../services/analytics';
@@ -37,6 +38,7 @@ export const CalendarPage: React.FC = () => {
   const [view, setView] = useState<CalendarView>('month');
   const [cursorDate, setCursorDate] = useState(toLocalDateKey());
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [conflictModalOpen, setConflictModalOpen] = useState(false);
   const today = toLocalDateKey();
 
   const activeMeetings = useMemo(
@@ -202,9 +204,14 @@ export const CalendarPage: React.FC = () => {
               <Globe size={12} /> {timeZone}
             </span>
             {conflictIds.size > 0 && (
-              <span className="badge badge-amber">
+              <button
+                type="button"
+                className="badge badge-amber"
+                style={{ border: 'none', cursor: 'pointer' }}
+                onClick={() => setConflictModalOpen(true)}
+              >
                 <AlertTriangle size={12} /> {conflictIds.size} overlapping meetings
-              </span>
+              </button>
             )}
             <span className="badge badge-neutral">
               <CalendarIcon size={12} /> {activeMeetings.length} active meetings
@@ -533,6 +540,43 @@ export const CalendarPage: React.FC = () => {
           })}
         </div>
       )}
+
+      <Modal
+        open={conflictModalOpen}
+        title="Schedule Conflict Details"
+        onClose={() => setConflictModalOpen(false)}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {activeMeetings
+            .filter((m) => conflictIds.has(m.id))
+            .map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between gap-2"
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-app)',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
+                <div>
+                  <Link to={`/meetings/${m.id}`} style={{ fontWeight: 600 }}>
+                    {m.title}
+                  </Link>
+                  <div className="muted" style={{ fontSize: 12 }}>
+                    {formatDate(m.date, preferences.dateFormat)} •{' '}
+                    {formatTime(m.startTime, preferences.timeFormat)} –{' '}
+                    {formatTime(m.endTime, preferences.timeFormat)}
+                  </div>
+                </div>
+                <Link to={`/meetings/${m.id}/edit`} className="btn btn-secondary btn-sm">
+                  Reschedule
+                </Link>
+              </div>
+            ))}
+        </div>
+      </Modal>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
