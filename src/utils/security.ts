@@ -122,3 +122,57 @@ export function demoHashPassword(password: string): string {
 export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
+
+export const MAX_BACKUP_COLLECTION_ITEMS = 2000;
+
+function hasStringField(obj: unknown, key: string): boolean {
+  return (
+    Boolean(obj) &&
+    typeof obj === 'object' &&
+    typeof (obj as Record<string, unknown>)[key] === 'string' &&
+    String((obj as Record<string, unknown>)[key]).trim().length > 0
+  );
+}
+
+export function validateWorkspaceBackupJson(rawJson: string): {
+  ok: boolean;
+  error?: string;
+  data?: Record<string, unknown>;
+} {
+  if (typeof rawJson !== 'string' || !rawJson.trim()) {
+    return { ok: false, error: 'Backup file is empty.' };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { ok: false, error: 'Could not parse JSON backup file.' };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, error: 'Invalid backup root: expected JSON object.' };
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const requiredArrays = ['meetings', 'tasks', 'decisions'] as const;
+  for (const key of requiredArrays) {
+    const val = record[key];
+    if (!Array.isArray(val)) {
+      return { ok: false, error: `Invalid backup schema: "${key}" must be an array.` };
+    }
+    if (val.length > MAX_BACKUP_COLLECTION_ITEMS) {
+      return {
+        ok: false,
+        error: `Backup collection "${key}" exceeds ${MAX_BACKUP_COLLECTION_ITEMS} item limit.`,
+      };
+    }
+    if (!val.every((item) => hasStringField(item, 'id') && hasStringField(item, 'title'))) {
+      return {
+        ok: false,
+        error: `Invalid item in "${key}": every record must have non-empty string id and title.`,
+      };
+    }
+  }
+
+  return { ok: true, data: record };
+}

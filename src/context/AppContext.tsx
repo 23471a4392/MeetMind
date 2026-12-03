@@ -15,7 +15,13 @@ import type {
   UserProfile,
 } from '../types';
 import { toLocalDateKey } from '../utils/date';
-import { demoHashPassword, isValidEmail, sanitizeSingleLine, sanitizeText } from '../utils/security';
+import {
+  demoHashPassword,
+  isValidEmail,
+  sanitizeSingleLine,
+  sanitizeText,
+  validateWorkspaceBackupJson,
+} from '../utils/security';
 
 export interface ToastMessage {
   id: string;
@@ -796,32 +802,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const importWorkspaceData = useCallback(
     (rawJson: string) => {
-      try {
-        const parsed = JSON.parse(rawJson) as Partial<MeetMindDatabaseState>;
-        if (
-          !parsed ||
-          !Array.isArray(parsed.meetings) ||
-          !Array.isArray(parsed.tasks) ||
-          !Array.isArray(parsed.decisions)
-        ) {
-          return { ok: false, error: 'Invalid backup schema: missing meetings, tasks, or decisions.' };
-        }
-        const next: MeetMindDatabaseState = {
-          meetings: parsed.meetings,
-          transcripts: Array.isArray(parsed.transcripts) ? parsed.transcripts : [],
-          notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-          tasks: parsed.tasks,
-          decisions: parsed.decisions,
-          participants: Array.isArray(parsed.participants) ? parsed.participants : dbRef.current.participants,
-          notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
-          searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory : [],
-        };
-        commitDb(() => next);
-        notifyToast('Workspace backup imported successfully', 'success');
-        return { ok: true };
-      } catch {
-        return { ok: false, error: 'Could not parse JSON backup file.' };
+      const check = validateWorkspaceBackupJson(rawJson);
+      if (!check.ok || !check.data) {
+        return { ok: false, error: check.error || 'Invalid backup schema.' };
       }
+      const parsed = check.data as unknown as Partial<MeetMindDatabaseState>;
+      const next: MeetMindDatabaseState = {
+        meetings: (parsed.meetings ?? []).map((m) => ({
+          ...m,
+          title: sanitizeSingleLine(m.title, 150),
+          description: sanitizeText(m.description ?? '', 3000),
+        })),
+        transcripts: Array.isArray(parsed.transcripts) ? parsed.transcripts : [],
+        notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+        tasks: (parsed.tasks ?? []).map((t) => ({
+          ...t,
+          title: sanitizeSingleLine(t.title, 150),
+          description: sanitizeText(t.description ?? '', 2000),
+        })),
+        decisions: (parsed.decisions ?? []).map((d) => ({
+          ...d,
+          title: sanitizeSingleLine(d.title, 150),
+          description: sanitizeText(d.description ?? '', 2000),
+        })),
+        participants: Array.isArray(parsed.participants)
+          ? parsed.participants
+          : dbRef.current.participants,
+        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
+        searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory : [],
+      };
+      commitDb(() => next);
+      notifyToast('Workspace backup imported successfully', 'success');
+      return { ok: true };
     },
     [commitDb, notifyToast]
   );

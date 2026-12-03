@@ -18,6 +18,7 @@ import {
   evaluatePasswordStrength,
   validateAudioFile,
   validateTranscriptFile,
+  validateWorkspaceBackupJson,
 } from '../src/utils/security';
 
 describe('Security & Validation Utilities', () => {
@@ -44,6 +45,17 @@ describe('Security & Validation Utilities', () => {
     const badExe = new File(['binary'], 'malware.exe', { type: 'application/octet-stream' });
     expect(validateTranscriptFile(badExe).valid).toBe(false);
     expect(validateAudioFile(badExe).valid).toBe(false);
+  });
+
+  it('rejects malformed workspace backup JSON and accepts valid schemas', () => {
+    expect(validateWorkspaceBackupJson('not-json').ok).toBe(false);
+    expect(validateWorkspaceBackupJson('{"meetings":[]}').ok).toBe(false);
+    expect(
+      validateWorkspaceBackupJson('{"meetings":[{"id":""}],"tasks":[],"decisions":[]}').ok
+    ).toBe(false);
+
+    const valid = JSON.stringify(buildSeedDatabase());
+    expect(validateWorkspaceBackupJson(valid).ok).toBe(true);
   });
 });
 
