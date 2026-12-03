@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -65,6 +65,14 @@ describe('MeetMind Application Workflows', () => {
     await user.click(themeBtn);
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(localStorage.getItem('meetmind_preferences_v1')).toContain('"theme":"dark"');
+
+    // Verify Command Palette modal opens via topbar button and searches live data
+    await user.click(screen.getByRole('button', { name: /Open command palette/i }));
+    const dialog = await screen.findByRole('dialog', { name: /Command Palette/i });
+    const paletteInput = within(dialog).getByLabelText(/Command palette search/i);
+    await user.type(paletteInput, 'Northstar');
+    expect((await within(dialog).findAllByText(/Northstar/i)).length).toBeGreaterThan(0);
+    await user.keyboard('{Escape}');
   });
 
   it('creates a meeting and updates Dashboard KPI counts dynamically', async () => {
