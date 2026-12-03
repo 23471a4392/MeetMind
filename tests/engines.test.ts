@@ -158,11 +158,15 @@ describe('Analytics, Overdue Detection & Calendar Conflicts', () => {
 });
 
 describe('Global Search & Multi-Format Export Engine', () => {
-  it('returns matching hits across stored entities', () => {
+  it('returns ranked matching hits and supports participant/date filters', () => {
     const db = buildSeedDatabase();
     const hits = runGlobalSearch(db, 'Northstar');
     expect(hits.length).toBeGreaterThan(0);
-    expect(hits.some((h) => h.category === 'meeting')).toBe(true);
+    expect(hits[0].title.toLowerCase()).toContain('northstar');
+    expect(hits[0].score).toBeGreaterThanOrEqual(hits[hits.length - 1].score);
+
+    const sofiaHits = runGlobalSearch(db, 'Northstar', 'all', { participant: 'Sofia Alvarez' });
+    expect(sofiaHits.length).toBeGreaterThan(0);
   });
 
   it('builds real PDF, CSV, TXT, and JSON blobs from stored data', () => {
