@@ -99,6 +99,11 @@ describe('MeetMind Application Workflows', () => {
       await screen.findByRole('heading', { name: /Vitest Architecture Sync/i }, { timeout: 5000 })
     ).toBeInTheDocument();
 
+    // Mark participant attended in Attendance panel
+    const attendanceSelect = screen.getByLabelText(/Attendance for/i);
+    await user.selectOptions(attendanceSelect, 'Attended');
+    expect(await screen.findByText(/1 attended/i)).toBeInTheDocument();
+
     await user.click(screen.getByRole('link', { name: /Overview/i }));
     await waitFor(
       () => {
