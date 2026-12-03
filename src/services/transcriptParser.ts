@@ -131,6 +131,7 @@ export function parseTranscriptFileContent(filename: string, content: string): T
       const parsed = JSON.parse(safeContent) as unknown;
       if (Array.isArray(parsed)) {
         return parsed
+          .slice(0, 5000)
           .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
           .map((item, idx) => ({
             id: makeId(idx),
