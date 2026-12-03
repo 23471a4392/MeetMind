@@ -5,6 +5,7 @@ import { buildReportPayload, createReportBlob, serializeCsv } from '../src/servi
 import { generateStructuredNotes, regenerateSingleSection } from '../src/services/notesEngine';
 import { runGlobalSearch } from '../src/services/searchEngine';
 import { buildIcsCalendar } from '../src/services/icsExport';
+import { scanDeadlineNotifications } from '../src/services/notificationScanner';
 import { dataRepository } from '../src/services/storage';
 import {
   parseTranscriptFileContent,
@@ -229,5 +230,20 @@ describe('RFC 5545 ICS Calendar Export', () => {
     expect(ics).toContain('BEGIN:VEVENT');
     expect(ics).toContain('SUMMARY:Budget\\, Planning\\; & Review');
     expect(ics).toContain('END:VCALENDAR');
+  });
+});
+
+describe('Automated Deadline Notification Scanner', () => {
+  it('generates deduplicated alerts and respects overdueAlerts preference', () => {
+    const db = buildSeedDatabase();
+    const today = toLocalDateKey();
+    const suppressed = scanDeadlineNotifications(db.tasks, [], today, false);
+    expect(suppressed).toHaveLength(0);
+
+    const firstPass = scanDeadlineNotifications(db.tasks, [], today, true);
+    expect(firstPass.length).toBeGreaterThan(0);
+
+    const secondPass = scanDeadlineNotifications(db.tasks, firstPass, today, true);
+    expect(secondPass.some((n) => firstPass.some((f) => f.id === n.id))).toBe(false);
   });
 });

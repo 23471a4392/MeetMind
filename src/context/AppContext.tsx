@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_PREFERENCES } from '../data/seedData';
+import { scanDeadlineNotifications } from '../services/notificationScanner';
 import { dataRepository } from '../services/storage';
 import type {
   ActionItem,
@@ -125,13 +126,27 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let active = true;
     dataRepository.loadWorkspaceState().then((loaded) => {
       if (!active) return;
-      dbRef.current = loaded;
-      setDb(loaded);
+      const scanned = scanDeadlineNotifications(
+        loaded.tasks,
+        loaded.notifications,
+        toLocalDateKey(),
+        preferences.notifications.overdueAlerts
+      );
+      const hydrated =
+        scanned.length > 0
+          ? { ...loaded, notifications: [...scanned, ...loaded.notifications] }
+          : loaded;
+      dbRef.current = hydrated;
+      setDb(hydrated);
+      if (scanned.length > 0) {
+        void dataRepository.saveWorkspaceState(hydrated);
+      }
       setReady(true);
     });
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const dismissToast = useCallback((id: string) => {
