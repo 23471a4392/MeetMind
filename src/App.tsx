@@ -1,0 +1,144 @@
+import React from 'react';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { AppShell } from './components/AppShell';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ToastContainer } from './components/ToastContainer';
+import { AppProvider, useApp } from './context/AppContext';
+import { ActionItemsPage } from './pages/ActionItemsPage';
+import { AnalyticsPage } from './pages/AnalyticsPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { CaptureStudioPage } from './pages/CaptureStudioPage';
+import { CreateMeetingPage } from './pages/CreateMeetingPage';
+import { DashboardPage } from './pages/DashboardPage';
+import { DecisionsPage } from './pages/DecisionsPage';
+import { HelpPage } from './pages/HelpPage';
+import { LandingPage } from './pages/LandingPage';
+import { LoginPage } from './pages/LoginPage';
+import { MeetingDetailPage } from './pages/MeetingDetailPage';
+import { MeetingsPage } from './pages/MeetingsPage';
+import { NotesGeneratorPage } from './pages/NotesGeneratorPage';
+import { NotesLibraryPage } from './pages/NotesLibraryPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { NotificationsPage } from './pages/NotificationsPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ReportsPage } from './pages/ReportsPage';
+import { SearchPage } from './pages/SearchPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { TaskDetailPage } from './pages/TaskDetailPage';
+import { TranscriptEditorPage } from './pages/TranscriptEditorPage';
+
+const RequireAuth: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { currentUser, ready } = useApp();
+  if (!ready) {
+    return (
+      <div style={{ padding: 48, textAlign: 'center' }} className="muted">
+        Loading MeetMind workspace…
+      </div>
+    );
+  }
+  if (!currentUser) {
+    return <Navigate to="/login" replace />;
+  }
+  return <>{children}</>;
+};
+
+const HelpRouteWrapper: React.FC = () => {
+  const { currentUser, ready } = useApp();
+  if (!ready) {
+    return (
+      <div style={{ padding: 48, textAlign: 'center' }} className="muted">
+        Loading MeetMind workspace…
+      </div>
+    );
+  }
+  if (currentUser) {
+    return (
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route index element={<HelpPage />} />
+        </Route>
+      </Routes>
+    );
+  }
+  return (
+    <div style={{ minHeight: '100vh', background: 'var(--bg-app)' }}>
+      <header className="topbar">
+        <Link to="/" className="brand-mark">
+          <span className="brand-badge">M</span>
+          <span>MeetMind</span>
+        </Link>
+        <div className="flex items-center gap-2">
+          <Link to="/" className="btn btn-ghost btn-sm">
+            Home
+          </Link>
+          <Link to="/login" className="btn btn-primary btn-sm">
+            Sign In
+          </Link>
+        </div>
+      </header>
+      <main className="page-content">
+        <HelpPage />
+      </main>
+    </div>
+  );
+};
+
+export const AppRoutes: React.FC = () => {
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/help" element={<HelpRouteWrapper />} />
+
+      {/* Workspace shell routes */}
+      <Route
+        element={
+          <RequireAuth>
+            <AppShell />
+          </RequireAuth>
+        }
+      >
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/meetings" element={<MeetingsPage />} />
+        <Route path="/meetings/new" element={<CreateMeetingPage />} />
+        <Route path="/meetings/:id" element={<MeetingDetailPage />} />
+        <Route path="/meetings/:id/edit" element={<CreateMeetingPage />} />
+        <Route path="/capture" element={<CaptureStudioPage />} />
+        <Route path="/transcripts" element={<TranscriptEditorPage />} />
+        <Route path="/transcripts/:id" element={<TranscriptEditorPage />} />
+        <Route path="/notes-generator" element={<NotesGeneratorPage />} />
+        <Route path="/notes" element={<NotesLibraryPage />} />
+        <Route path="/notes/:id" element={<NotesLibraryPage />} />
+        <Route path="/action-items" element={<ActionItemsPage />} />
+        <Route path="/action-items/:id" element={<TaskDetailPage />} />
+        <Route path="/decisions" element={<DecisionsPage />} />
+        <Route path="/calendar" element={<CalendarPage />} />
+        <Route path="/search" element={<SearchPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/reports" element={<ReportsPage />} />
+        <Route path="/notifications" element={<NotificationsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<SettingsPage />} />
+      </Route>
+
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+};
+
+export const App: React.FC = () => {
+  return (
+    <ErrorBoundary>
+      <AppProvider>
+        <BrowserRouter>
+          <AppRoutes />
+          <ToastContainer />
+        </BrowserRouter>
+      </AppProvider>
+    </ErrorBoundary>
+  );
+};
+
+export default App;
