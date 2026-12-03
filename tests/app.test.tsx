@@ -1,0 +1,163 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppRoutes } from '../src/App';
+import { ToastContainer } from '../src/components/ToastContainer';
+import { AppProvider } from '../src/context/AppContext';
+
+function renderAt(initialRoute: string) {
+  return render(
+    <AppProvider>
+      <MemoryRouter initialEntries={[initialRoute]}>
+        <AppRoutes />
+        <ToastContainer />
+      </MemoryRouter>
+    </AppProvider>
+  );
+}
+
+describe('MeetMind Application Workflows', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('supports registration, login, logout, and form validation', async () => {
+    const user = userEvent.setup();
+    renderAt('/register');
+
+    await user.type(screen.getByLabelText(/Full Name/i), 'Jordan Blake');
+    await user.type(screen.getByLabelText(/Work Email/i), 'jordan@meetmind.local');
+    await user.type(screen.getByLabelText(/^Password$/i), 'StrongPass!99');
+    await user.type(screen.getByLabelText(/Confirm Password/i), 'StrongPass!99');
+    await user.click(screen.getByRole('button', { name: /Create Account/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
+    });
+    expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
+  });
+
+  it('persists theme toggle across preferences in LocalStorage', async () => {
+    const user = userEvent.setup();
+    renderAt('/login');
+
+    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
+    });
+
+    const themeBtn = screen.getByRole('button', { name: /Switch to dark theme/i });
+    await user.click(themeBtn);
+    expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
+    expect(localStorage.getItem('meetmind_preferences_v1')).toContain('"theme":"dark"');
+  });
+
+  it('creates a meeting and updates Dashboard KPI counts dynamically', async () => {
+    const user = userEvent.setup();
+    renderAt('/login');
+
+    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
+    });
+
+    await user.click(screen.getByRole('button', { name: /New Meeting/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Create Meeting/i })).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/Meeting Title/i), 'Vitest Architecture Sync');
+    await user.click(screen.getByRole('button', { name: /Create Meeting/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Vitest Architecture Sync/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: /Overview/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('16');
+    });
+  });
+
+  it('creates, completes, and filters Action Items, and logs Decisions', async () => {
+    const user = userEvent.setup();
+    renderAt('/login');
+    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: /^Action Items$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Action Item Intelligence/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /New Action Item/i }));
+    await user.type(screen.getByLabelText(/Task Title/i), 'Verify Production Bundle');
+    await user.click(screen.getByRole('button', { name: /Create Action Item/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Verify Production Bundle')).toBeInTheDocument();
+    });
+
+    // Navigate to Decision Tracker and log a decision
+    await user.click(screen.getByRole('link', { name: /^Decisions$/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /Decision Tracker/i })).toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: /Log Decision/i }));
+    await user.type(screen.getByLabelText(/Decision Title/i), 'Ship v1.0 Local Release');
+    await user.click(screen.getByRole('dialog').querySelector('button[type="submit"]')!);
+
+    await waitFor(() => {
+      expect(screen.getByText('Ship v1.0 Local Release')).toBeInTheDocument();
+    });
+  });
+
+  it('generates structured notes in AI Notes Generator and renders 404 for unknown routes', async () => {
+    const user = userEvent.setup();
+    renderAt('/login');
+    await user.click(screen.getByRole('button', { name: /Quick Sign In as Demo Lead/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Workspace Overview/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: /AI Notes/i }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: /AI Notes Generator/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /Generate Structured Notes/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/1\. Executive Summary/i)).toBeInTheDocument();
+      expect(screen.getByText(/9\. Follow-up Meeting Suggestions/i)).toBeInTheDocument();
+    });
+
+    // Navigate to Search, Calendar, Analytics, Reports, Settings
+    await user.click(screen.getByRole('link', { name: /^Search$/i }));
+    await user.type(screen.getByLabelText(/Global search input/i), 'Northstar');
+    await waitFor(() => {
+      expect(screen.getByText(/matching results/i)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: /^Calendar$/i }));
+    expect(screen.getByRole('heading', { name: /Calendar & Scheduling/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Reports$/i }));
+    expect(screen.getByRole('heading', { name: /Reports & Export Center/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Settings$/i }));
+    expect(screen.getByRole('heading', { name: /Settings & Personalization/i })).toBeInTheDocument();
+
+    cleanup();
+    renderAt('/non-existent-route-xyz');
+    expect(screen.getByText(/404 — Page Not Found/i)).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,340 @@
+import React, { useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowLeft,
+  Calendar,
+  CheckSquare,
+  Copy,
+  Edit3,
+  FileText,
+  Mic,
+  Plus,
+  Scale,
+  Sparkles,
+  Trash2,
+  Users,
+} from 'lucide-react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import {
+  DecisionStatusBadge,
+  MeetingStatusBadge,
+  PriorityBadge,
+  TaskStatusBadge,
+} from '../components/StatusBadge';
+import { useApp } from '../context/AppContext';
+import { getEffectiveTaskStatus } from '../services/analytics';
+import { calculateDurationMinutes, formatDate, formatTime, toLocalDateKey } from '../utils/date';
+
+export const MeetingDetailPage: React.FC = () => {
+  const { id } = useParams();
+  const { db, preferences, duplicateMeeting, deleteMeeting, toggleTaskComplete } = useApp();
+  const navigate = useNavigate();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const meeting = useMemo(() => db.meetings.find((m) => m.id === id), [db.meetings, id]);
+  const transcript = useMemo(
+    () => db.transcripts.find((t) => t.id === meeting?.transcriptId || t.meetingId === meeting?.id),
+    [db.transcripts, meeting]
+  );
+  const note = useMemo(
+    () => db.notes.find((n) => n.id === meeting?.notesId || n.meetingId === meeting?.id),
+    [db.notes, meeting]
+  );
+  const tasks = useMemo(
+    () => db.tasks.filter((t) => t.meetingId === meeting?.id),
+    [db.tasks, meeting]
+  );
+  const decisions = useMemo(
+    () => db.decisions.filter((d) => d.meetingId === meeting?.id),
+    [db.decisions, meeting]
+  );
+
+  if (!meeting) {
+    return (
+      <div className="card">
+        <div className="card-body">
+          <h1 className="page-title">Meeting Not Found</h1>
+          <p className="muted">This meeting record does not exist or has been deleted.</p>
+          <Link to="/meetings" className="btn btn-secondary btn-sm">
+            <ArrowLeft size={14} /> Back to Meetings
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const today = toLocalDateKey();
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="flex items-center gap-2 wrap" style={{ marginBottom: 4 }}>
+            <Link to="/meetings" className="btn btn-ghost btn-sm" style={{ paddingLeft: 0 }}>
+              <ArrowLeft size={14} /> Meetings
+            </Link>
+            <MeetingStatusBadge status={meeting.status} />
+            <span className="badge badge-neutral">{meeting.meetingType}</span>
+          </div>
+          <h1 className="page-title">{meeting.title}</h1>
+          <p className="page-subtitle">
+            {formatDate(meeting.date, preferences.dateFormat)} •{' '}
+            {formatTime(meeting.startTime, preferences.timeFormat)} –{' '}
+            {formatTime(meeting.endTime, preferences.timeFormat)} (
+            {calculateDurationMinutes(meeting.startTime, meeting.endTime)}m) • Organizer:{' '}
+            {meeting.organizer}
+          </p>
+        </div>
+
+        <div className="page-actions">
+          <Link to={`/meetings/${meeting.id}/edit`} className="btn btn-secondary btn-sm">
+            <Edit3 size={14} /> Edit
+          </Link>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const copy = duplicateMeeting(meeting.id);
+              if (copy) navigate(`/meetings/${copy.id}`);
+            }}
+          >
+            <Copy size={14} /> Duplicate
+          </button>
+          <Link to={`/capture?meetingId=${meeting.id}`} className="btn btn-secondary btn-sm">
+            <Mic size={14} /> Capture / Transcript
+          </Link>
+          <Link to={`/notes-generator?meetingId=${meeting.id}`} className="btn btn-primary btn-sm">
+            <Sparkles size={14} /> Generate Notes
+          </Link>
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => setConfirmOpen(true)}
+          >
+            <Trash2 size={14} /> Delete
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3" style={{ marginBottom: 16 }}>
+        <div className="card" style={{ gridColumn: 'span 2' }}>
+          <div className="card-header">
+            <strong className="card-title">Overview & Agenda</strong>
+          </div>
+          <div className="card-body">
+            <p style={{ marginTop: 0 }}>{meeting.description || 'No description provided.'}</p>
+            <strong style={{ fontSize: 12, display: 'block', marginBottom: 6 }}>Agenda</strong>
+            {meeting.agenda.length === 0 ? (
+              <p className="muted">No agenda items added.</p>
+            ) : (
+              <ul style={{ margin: 0, paddingLeft: 18 }}>
+                {meeting.agenda.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            )}
+            {meeting.tags.length > 0 && (
+              <div className="flex wrap gap-1" style={{ marginTop: 12 }}>
+                {meeting.tags.map((t) => (
+                  <span key={t} className="badge badge-neutral">
+                    #{t}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <strong className="card-title">
+              <Users size={15} /> Participants ({meeting.participants.length})
+            </strong>
+          </div>
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {meeting.participants.map((p) => (
+              <div key={p} className="flex items-center justify-between">
+                <span>{p}</span>
+                {p === meeting.organizer && <span className="badge badge-primary">Organizer</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Linked Transcript & Structured Notes */}
+      <div className="grid grid-cols-2" style={{ marginBottom: 16 }}>
+        <div className="card">
+          <div className="card-header">
+            <strong className="card-title">
+              <Mic size={15} /> Transcript
+            </strong>
+            {transcript ? (
+              <Link to={`/transcripts/${transcript.id}`} className="btn btn-secondary btn-sm">
+                Open Editor
+              </Link>
+            ) : (
+              <Link to={`/capture?meetingId=${meeting.id}`} className="btn btn-primary btn-sm">
+                Add Transcript
+              </Link>
+            )}
+          </div>
+          <div className="card-body">
+            {transcript ? (
+              <div>
+                <div className="muted" style={{ fontSize: 12, marginBottom: 8 }}>
+                  {transcript.segments.length} segments • Source: {transcript.sourceType}
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
+                  {transcript.segments.slice(0, 6).map((s) => (
+                    <div key={s.id} style={{ fontSize: 12 }}>
+                      <span className="mono muted">[{s.timestamp}]</span>{' '}
+                      <strong>{s.speaker}:</strong> {s.text}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                No transcript captured or imported for this meeting yet.
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <strong className="card-title">
+              <FileText size={15} /> Structured Notes
+            </strong>
+            {note ? (
+              <Link to={`/notes/${note.id}`} className="btn btn-secondary btn-sm">
+                View Full Notes
+              </Link>
+            ) : (
+              <Link to={`/notes-generator?meetingId=${meeting.id}`} className="btn btn-primary btn-sm">
+                Generate Notes
+              </Link>
+            )}
+          </div>
+          <div className="card-body">
+            {note ? (
+              <div>
+                <p style={{ marginTop: 0 }}>{note.sections.executiveSummary}</p>
+                <div className="muted" style={{ fontSize: 12 }}>
+                  Format: {note.style.toUpperCase()} • {note.sections.keyDecisions.length} key
+                  decisions • {note.sections.actionItemsSummary.length} action highlights
+                </div>
+              </div>
+            ) : (
+              <p className="muted" style={{ margin: 0 }}>
+                No structured meeting notes generated yet.
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Linked Action Items & Decisions */}
+      <div className="grid grid-cols-2">
+        <div className="card">
+          <div className="card-header">
+            <strong className="card-title">
+              <CheckSquare size={15} /> Action Items ({tasks.length})
+            </strong>
+            <Link to={`/action-items?meetingId=${meeting.id}`} className="btn btn-secondary btn-sm">
+              <Plus size={13} /> Manage Tasks
+            </Link>
+          </div>
+          <div className="card-body" style={{ padding: 0 }}>
+            {tasks.length === 0 ? (
+              <div style={{ padding: 16 }} className="muted">
+                No action items linked to this meeting.
+              </div>
+            ) : (
+              <table className="table">
+                <tbody>
+                  {tasks.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <Link to={`/action-items/${t.id}`} style={{ fontWeight: 600 }}>
+                          {t.title}
+                        </Link>
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          {t.assignee} • Due {formatDate(t.deadline, preferences.dateFormat)}
+                        </div>
+                      </td>
+                      <td>
+                        <div className="flex gap-1 wrap">
+                          <PriorityBadge priority={t.priority} />
+                          <TaskStatusBadge status={getEffectiveTaskStatus(t, today)} />
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => toggleTaskComplete(t.id)}
+                        >
+                          {t.status === 'Completed' ? 'Reopen' : 'Complete'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+
+        <div className="card">
+          <div className="card-header">
+            <strong className="card-title">
+              <Scale size={15} /> Decisions ({decisions.length})
+            </strong>
+            <Link to={`/decisions?meetingId=${meeting.id}`} className="btn btn-secondary btn-sm">
+              <Calendar size={13} /> Decision Register
+            </Link>
+          </div>
+          <div className="card-body" style={{ padding: 0 }}>
+            {decisions.length === 0 ? (
+              <div style={{ padding: 16 }} className="muted">
+                No decisions logged for this meeting.
+              </div>
+            ) : (
+              <table className="table">
+                <tbody>
+                  {decisions.map((d) => (
+                    <tr key={d.id}>
+                      <td>
+                        <strong>{d.title}</strong>
+                        <div className="muted" style={{ fontSize: 11 }}>
+                          Owner: {d.owner} • {formatDate(d.decisionDate, preferences.dateFormat)}
+                        </div>
+                      </td>
+                      <td style={{ textAlign: 'right' }}>
+                        <DecisionStatusBadge status={d.status} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Delete Meeting"
+        message={`Permanently delete "${meeting.title}"?`}
+        confirmLabel="Delete"
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => {
+          deleteMeeting(meeting.id);
+          navigate('/meetings');
+        }}
+      />
+    </div>
+  );
+};
