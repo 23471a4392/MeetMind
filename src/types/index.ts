@@ -11,6 +11,7 @@ export type MeetingType =
   | 'Retrospective';
 
 export type MeetingStatus = 'Scheduled' | 'In Progress' | 'Completed' | 'Cancelled' | 'Archived';
+export type AttendanceStatus = 'Invited' | 'Attended' | 'Absent';
 
 export type TaskPriority = 'Low' | 'Medium' | 'High' | 'Urgent';
 
@@ -69,6 +70,7 @@ export interface Meeting {
   endTime: string; // HH:MM 24h
   meetingType: MeetingType;
   participants: string[]; // Participant names
+  attendance?: Record<string, AttendanceStatus>;
   organizer: string;
   agenda: string[];
   status: MeetingStatus;

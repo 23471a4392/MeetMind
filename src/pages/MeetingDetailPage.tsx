@@ -1,14 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Calendar,
   CheckSquare,
+  Clock,
   Copy,
   Edit3,
   FileText,
   Mic,
+  Pause,
+  Play,
   Plus,
+  RotateCcw,
   Scale,
   Sparkles,
   Trash2,
@@ -23,13 +27,31 @@ import {
 } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import { getEffectiveTaskStatus } from '../services/analytics';
-import { calculateDurationMinutes, formatDate, formatTime, toLocalDateKey } from '../utils/date';
+import type { AttendanceStatus } from '../types';
+import {
+  calculateDurationMinutes,
+  formatDate,
+  formatSecondsClock,
+  formatTime,
+  toLocalDateKey,
+} from '../utils/date';
 
 export const MeetingDetailPage: React.FC = () => {
   const { id } = useParams();
-  const { db, preferences, duplicateMeeting, deleteMeeting, toggleTaskComplete } = useApp();
+  const { db, preferences, duplicateMeeting, updateMeeting, deleteMeeting, toggleTaskComplete } =
+    useApp();
   const navigate = useNavigate();
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  useEffect(() => {
+    if (!timerRunning) return;
+    const interval = window.setInterval(() => {
+      setElapsedSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [timerRunning]);
 
   const meeting = useMemo(() => db.meetings.find((m) => m.id === id), [db.meetings, id]);
   const transcript = useMemo(
@@ -148,16 +170,88 @@ export const MeetingDetailPage: React.FC = () => {
         <div className="card">
           <div className="card-header">
             <strong className="card-title">
-              <Users size={15} /> Participants ({meeting.participants.length})
+              <Users size={15} /> Attendance ({meeting.participants.length})
             </strong>
+            <span className="badge badge-emerald">
+              {
+                meeting.participants.filter(
+                  (p) => (meeting.attendance?.[p] ?? 'Invited') === 'Attended'
+                ).length
+              }{' '}
+              attended
+            </span>
           </div>
-          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {meeting.participants.map((p) => (
-              <div key={p} className="flex items-center justify-between">
-                <span>{p}</span>
-                {p === meeting.organizer && <span className="badge badge-primary">Organizer</span>}
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div
+              className="flex items-center justify-between gap-2"
+              style={{
+                padding: '6px 8px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-app)',
+                border: '1px solid var(--border-subtle)',
+              }}
+            >
+              <span className="flex items-center gap-1 mono" style={{ fontSize: 12 }}>
+                <Clock size={13} /> {formatSecondsClock(elapsedSeconds)}
+              </span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setTimerRunning((v) => !v)}
+                  aria-label={timerRunning ? 'Pause meeting timer' : 'Start meeting timer'}
+                >
+                  {timerRunning ? <Pause size={12} /> : <Play size={12} />}
+                  {timerRunning ? 'Pause' : 'Timer'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon"
+                  style={{ minHeight: 28, minWidth: 28 }}
+                  onClick={() => {
+                    setTimerRunning(false);
+                    setElapsedSeconds(0);
+                  }}
+                  aria-label="Reset meeting timer"
+                >
+                  <RotateCcw size={12} />
+                </button>
               </div>
-            ))}
+            </div>
+
+            {meeting.participants.map((p) => {
+              const currentAttendance = meeting.attendance?.[p] ?? 'Invited';
+              return (
+                <div key={p} className="flex items-center justify-between gap-2">
+                  <div style={{ minWidth: 0 }}>
+                    <span className="truncate" style={{ display: 'block', fontSize: 13 }}>
+                      {p}
+                    </span>
+                    {p === meeting.organizer && (
+                      <span className="badge badge-primary">Organizer</span>
+                    )}
+                  </div>
+                  <select
+                    className="select"
+                    style={{ width: 'auto', padding: '3px 6px', fontSize: 11 }}
+                    value={currentAttendance}
+                    aria-label={`Attendance for ${p}`}
+                    onChange={(e) =>
+                      updateMeeting(meeting.id, {
+                        attendance: {
+                          ...(meeting.attendance ?? {}),
+                          [p]: e.target.value as AttendanceStatus,
+                        },
+                      })
+                    }
+                  >
+                    <option value="Invited">Invited</option>
+                    <option value="Attended">Attended</option>
+                    <option value="Absent">Absent</option>
+                  </select>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
