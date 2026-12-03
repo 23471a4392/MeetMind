@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { CommandPalette } from './CommandPalette';
 
 const ROUTE_LABELS: Record<string, string> = {
   dashboard: 'Overview',
@@ -52,6 +53,7 @@ export const AppShell: React.FC = () => {
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
   const unreadCount = useMemo(
@@ -70,12 +72,12 @@ export const AppShell: React.FC = () => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        navigate('/search');
+        setPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [navigate]);
+  }, []);
 
   // Click outside to close profile dropdown
   useEffect(() => {
@@ -212,8 +214,8 @@ export const AppShell: React.FC = () => {
             <button
               type="button"
               className="search-shortcut-btn"
-              onClick={() => navigate('/search')}
-              aria-label="Open global search"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette"
             >
               <span className="flex items-center gap-2">
                 <Search size={14} />
@@ -338,6 +340,8 @@ export const AppShell: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
     </div>
   );
 };
