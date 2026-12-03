@@ -40,6 +40,16 @@ describe('MeetMind Application Workflows', () => {
       await screen.findByText(/Workspace Overview/i, {}, { timeout: 5000 })
     ).toBeInTheDocument();
     expect(screen.getByTestId('kpi-total-meetings').textContent).toBe('15');
+
+    // Verify password change on Profile page
+    await user.click(screen.getByRole('button', { name: /Jordan Blake/i }));
+    await user.click(screen.getByRole('menuitem', { name: /Profile/i }));
+    expect(await screen.findByRole('heading', { name: /User Profile/i })).toBeInTheDocument();
+    await user.type(screen.getByLabelText(/^Current Password$/i), 'StrongPass!99');
+    await user.type(screen.getByLabelText(/^New Password$/i), 'UpdatedPass!2026');
+    await user.type(screen.getByLabelText(/^Confirm New Password$/i), 'UpdatedPass!2026');
+    await user.click(screen.getByRole('button', { name: /Update Password/i }));
+    expect(await screen.findByText(/Password updated locally/i)).toBeInTheDocument();
   });
 
   it('persists theme toggle across preferences in LocalStorage', async () => {

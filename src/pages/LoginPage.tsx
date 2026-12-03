@@ -11,6 +11,8 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('elena.vance@meetmind.local');
   const [password, setPassword] = useState('MeetMind@2026');
   const [showPassword, setShowPassword] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [error, setError] = useState('');
 
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -21,6 +23,16 @@ export const LoginPage: React.FC = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setEmailError('');
+    setPasswordError('');
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setEmailError('Enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setPasswordError('Password is required.');
+      return;
+    }
     const res = login(email, password);
     if (!res.ok) {
       setError(res.error || 'Login failed');
@@ -95,10 +107,15 @@ export const LoginPage: React.FC = () => {
                   type="email"
                   className="input"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  aria-invalid={Boolean(emailError)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (emailError) setEmailError('');
+                  }}
                   required
                   placeholder="name@company.local"
                 />
+                {emailError && <span className="form-error">{emailError}</span>}
               </div>
 
               <div className="form-group">
@@ -122,9 +139,14 @@ export const LoginPage: React.FC = () => {
                     className="input"
                     style={{ paddingRight: 36 }}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={Boolean(passwordError)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (passwordError) setPasswordError('');
+                    }}
                     required
                   />
+                  {passwordError && <span className="form-error">{passwordError}</span>}
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon"

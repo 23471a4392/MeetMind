@@ -42,6 +42,7 @@ interface AppContextValue {
   }) => { ok: boolean; error?: string };
   logout: () => void;
   resetPasswordDemo: (email: string, newPassword: string) => { ok: boolean; error?: string };
+  changePassword: (currentPassword: string, newPassword: string) => { ok: boolean; error?: string };
   updateProfile: (patch: Partial<Pick<UserProfile, 'name' | 'role' | 'department'>>) => void;
   // Preferences
   updatePreferences: (patch: Partial<UserPreferences>) => void;
@@ -106,6 +107,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const dbRef = useRef<MeetMindDatabaseState>(EMPTY_DB);
+  const toastTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+  useEffect(() => {
+    return () => {
+      toastTimersRef.current.forEach((timerId) => clearTimeout(timerId));
+      toastTimersRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', preferences.theme);
@@ -132,9 +141,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const notifyToast = useCallback((message: string, type: ToastMessage['type'] = 'info') => {
     const id = makeId('toast');
     setToasts((prev) => [...prev.slice(-3), { id, message, type }]);
-    setTimeout(() => {
+    const timerId = setTimeout(() => {
+      toastTimersRef.current = toastTimersRef.current.filter((t) => t !== timerId);
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4000);
+    toastTimersRef.current.push(timerId);
   }, []);
 
   const commitDb = useCallback((updater: (prev: MeetMindDatabaseState) => MeetMindDatabaseState) => {
@@ -272,6 +283,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { ok: true };
     },
     [users, notifyToast]
+  );
+
+  const changePassword = useCallback(
+    (currentPassword: string, newPassword: string) => {
+      if (!currentUser) {
+        return { ok: false, error: 'You must be signed in to change your password.' };
+      }
+      if (currentUser.passwordHash !== demoHashPassword(currentPassword)) {
+        return { ok: false, error: 'Current password is incorrect.' };
+      }
+      if (newPassword.length < 6) {
+        return { ok: false, error: 'New password must be at least 6 characters.' };
+      }
+      if (currentPassword === newPassword) {
+        return { ok: false, error: 'New password must differ from current password.' };
+      }
+      const nextUsers = users.map((u) =>
+        u.id === currentUser.id ? { ...u, passwordHash: demoHashPassword(newPassword) } : u
+      );
+      setUsers(nextUsers);
+      dataRepository.saveUsers(nextUsers);
+      notifyToast('Password updated for this local demo account', 'success');
+      return { ok: true };
+    },
+    [currentUser, users, notifyToast]
   );
 
   const updateProfile = useCallback(
@@ -796,6 +832,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     register,
     logout,
     resetPasswordDemo,
+    changePassword,
     updateProfile,
     updatePreferences,
     toggleTheme,
