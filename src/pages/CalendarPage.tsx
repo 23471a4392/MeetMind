@@ -5,6 +5,8 @@ import {
   Calendar as CalendarIcon,
   ChevronLeft,
   ChevronRight,
+  Download,
+  Globe,
   Plus,
   Trash2,
 } from 'lucide-react';
@@ -12,6 +14,8 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { MeetingStatusBadge, TaskStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
 import { getEffectiveTaskStatus } from '../services/analytics';
+import { triggerBrowserDownload } from '../services/exportEngine';
+import { buildIcsCalendar, getLocalTimeZone } from '../services/icsExport';
 import {
   addDays,
   detectMeetingConflicts,
@@ -26,8 +30,9 @@ import {
 type CalendarView = 'month' | 'week' | 'day' | 'agenda';
 
 export const CalendarPage: React.FC = () => {
-  const { db, preferences, deleteMeeting } = useApp();
+  const { db, preferences, deleteMeeting, notifyToast } = useApp();
   const navigate = useNavigate();
+  const timeZone = useMemo(() => getLocalTimeZone(), []);
 
   const [view, setView] = useState<CalendarView>('month');
   const [cursorDate, setCursorDate] = useState(toLocalDateKey());
@@ -133,6 +138,20 @@ export const CalendarPage: React.FC = () => {
               </button>
             ))}
           </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              const ics = buildIcsCalendar(activeMeetings);
+              triggerBrowserDownload(
+                new Blob([ics], { type: 'text/calendar;charset=utf-8' }),
+                `meetmind_schedule_${today}.ics`
+              );
+              notifyToast('Exported schedule (.ics)', 'success');
+            }}
+          >
+            <Download size={14} /> Export .ics
+          </button>
           <Link to="/meetings/new" className="btn btn-primary btn-sm">
             <Plus size={14} /> Schedule Meeting
           </Link>
@@ -178,7 +197,10 @@ export const CalendarPage: React.FC = () => {
             </strong>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 wrap">
+            <span className="badge badge-neutral">
+              <Globe size={12} /> {timeZone}
+            </span>
             {conflictIds.size > 0 && (
               <span className="badge badge-amber">
                 <AlertTriangle size={12} /> {conflictIds.size} overlapping meetings

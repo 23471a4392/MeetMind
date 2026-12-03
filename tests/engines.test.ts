@@ -4,6 +4,7 @@ import { buildAnalyticsDatasets, computeDashboardKPIs, getEffectiveTaskStatus } 
 import { buildReportPayload, createReportBlob, serializeCsv } from '../src/services/exportEngine';
 import { generateStructuredNotes, regenerateSingleSection } from '../src/services/notesEngine';
 import { runGlobalSearch } from '../src/services/searchEngine';
+import { buildIcsCalendar } from '../src/services/icsExport';
 import { dataRepository } from '../src/services/storage';
 import {
   parseTranscriptFileContent,
@@ -187,5 +188,21 @@ describe('Storage Quota & Orphan Audio Pruning', () => {
     expect(remaining.map((r) => r.id)).toEqual(['aud-keep']);
     const diag = await dataRepository.getStorageDiagnostics();
     expect(diag.audioCount).toBe(1);
+  });
+});
+
+describe('RFC 5545 ICS Calendar Export', () => {
+  it('generates valid VCALENDAR and escapes special characters', () => {
+    const db = buildSeedDatabase();
+    const sample = {
+      ...db.meetings[0],
+      title: 'Budget, Planning; & Review',
+      description: 'Line 1\nLine 2',
+    };
+    const ics = buildIcsCalendar([sample]);
+    expect(ics).toContain('BEGIN:VCALENDAR');
+    expect(ics).toContain('BEGIN:VEVENT');
+    expect(ics).toContain('SUMMARY:Budget\\, Planning\\; & Review');
+    expect(ics).toContain('END:VCALENDAR');
   });
 });
