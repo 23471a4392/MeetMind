@@ -95,6 +95,33 @@ export function detectMeetingConflicts(
   });
 }
 
+function minutesToTime24(totalMinutes: number): string {
+  return `${pad2(Math.floor(totalMinutes / 60))}:${pad2(totalMinutes % 60)}`;
+}
+
+export function suggestNextAvailableSlot(
+  date: string,
+  durationMinutes: number,
+  allMeetings: Meeting[],
+  excludeId?: string,
+  workStartMinutes = 9 * 60,
+  workEndMinutes = 18 * 60
+): { startTime: string; endTime: string } | null {
+  if (!date || durationMinutes <= 0) return null;
+  for (let startMin = workStartMinutes; startMin + durationMinutes <= workEndMinutes; startMin += 15) {
+    const startTime = minutesToTime24(startMin);
+    const endTime = minutesToTime24(startMin + durationMinutes);
+    const conflicts = detectMeetingConflicts(
+      { id: excludeId ?? 'slot-probe', date, startTime, endTime },
+      allMeetings
+    );
+    if (conflicts.length === 0) {
+      return { startTime, endTime };
+    }
+  }
+  return null;
+}
+
 export function formatRelativeTimestamp(iso: string): string {
   const ts = new Date(iso).getTime();
   if (Number.isNaN(ts)) return iso;

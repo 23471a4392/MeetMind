@@ -10,7 +10,7 @@ import {
   parseTranscriptFileContent,
   renameSpeakerInSegments,
 } from '../src/services/transcriptParser';
-import { addDays, detectMeetingConflicts, toLocalDateKey } from '../src/utils/date';
+import { addDays, detectMeetingConflicts, suggestNextAvailableSlot, toLocalDateKey } from '../src/utils/date';
 import {
   demoHashPassword,
   escapeCsvCell,
@@ -133,6 +133,27 @@ describe('Analytics, Overdue Detection & Calendar Conflicts', () => {
       db.meetings
     );
     expect(conflicts.some((c) => c.id === target.id)).toBe(true);
+
+    const slot = suggestNextAvailableSlot(target.date, 45, db.meetings);
+    expect(slot).not.toBeNull();
+    if (slot) {
+      expect(
+        detectMeetingConflicts(
+          { id: 'probe', date: target.date, startTime: slot.startTime, endTime: slot.endTime },
+          db.meetings
+        )
+      ).toHaveLength(0);
+    }
+
+    const fullDayMeeting = {
+      ...db.meetings[0],
+      id: 'all-day-blocker',
+      date: '2026-12-20',
+      startTime: '09:00',
+      endTime: '18:00',
+      status: 'Scheduled' as const,
+    };
+    expect(suggestNextAvailableSlot('2026-12-20', 45, [fullDayMeeting])).toBeNull();
   });
 });
 
