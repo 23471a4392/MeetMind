@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, HardDrive, RotateCcw, ShieldAlert, Trash2, Upload } from 'lucide-react';
+import { Bell, Download, HardDrive, RotateCcw, ShieldAlert, Trash2, Upload } from 'lucide-react';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useApp } from '../context/AppContext';
 import { triggerBrowserDownload } from '../services/exportEngine';
@@ -200,6 +200,23 @@ export const SettingsPage: React.FC = () => {
                 <span>{label}</span>
               </label>
             ))}
+
+            <div style={{ marginTop: 6, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={async () => {
+                  if (typeof Notification === 'undefined') {
+                    notifyToast('Browser Notifications API is unavailable in this environment.', 'info');
+                    return;
+                  }
+                  const perm = await Notification.requestPermission();
+                  notifyToast(`Browser notification permission: ${perm}`, perm === 'granted' ? 'success' : 'info');
+                }}
+              >
+                <Bell size={14} /> Enable Browser Desktop Alerts
+              </button>
+            </div>
           </div>
         </div>
 
