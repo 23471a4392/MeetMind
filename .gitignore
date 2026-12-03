@@ -1,0 +1,50 @@
+# Dependencies & Virtual Environments
+node_modules/
+.pnp
+.pnp.js
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+
+# Build outputs & caches
+dist/
+dist-ssr/
+*.local
+*.tsbuildinfo
+tsconfig.tsbuildinfo
+
+# Environment files (keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Credentials & certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+*.secret
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs, runtime state & temporary files
+logs/
+*.log
+*.tmp
+*.temp
+npm-debug.log*
+.meetmind-server.pid
+.meetmind-server.port
+.meetmind-server.log
+coverage/
+playwright-report/
+test-results/
