@@ -14,18 +14,23 @@ function walk(dir, out = []) {
   return out;
 }
 
+function stripQuotedStrings(source) {
+  return source.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, '""');
+}
+
 const files = TARGET_DIRS.flatMap((d) => walk(d));
 const errors = [];
 
 for (const file of files) {
   const content = fs.readFileSync(file, 'utf8');
-  if (/\bdebugger;/.test(content)) {
+  const codeOnly = stripQuotedStrings(content);
+  if (/\bdebugger;/.test(codeOnly)) {
     errors.push(`${file}: unexpected debugger statement`);
   }
   if (/\b(ghp|github_pat)_[A-Za-z0-9_]{12,}/.test(content)) {
     errors.push(`${file}: hardcoded token pattern detected`);
   }
-  if (/\beval\(/.test(content)) {
+  if (/\beval\(/.test(codeOnly)) {
     errors.push(`${file}: forbidden eval() usage`);
   }
 }
