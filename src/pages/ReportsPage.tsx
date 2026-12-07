@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FileDown, FileText } from 'lucide-react';
+import { FileDown, FileText, Printer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   buildReportPayload,
@@ -52,6 +52,15 @@ export const ReportsPage: React.FC = () => {
             Preview live reports built from your stored records and download in PDF, CSV, TXT, or
             JSON.
           </p>
+        </div>
+        <div className="page-actions no-print">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => window.print()}
+          >
+            <Printer size={14} /> Print Report
+          </button>
         </div>
       </div>
 
