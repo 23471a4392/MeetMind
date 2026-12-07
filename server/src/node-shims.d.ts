@@ -26,6 +26,14 @@ declare module 'node:crypto' {
   };
 }
 
+declare module 'node:net' {
+  export interface AddressInfo {
+    port: number;
+    address: string;
+    family: string;
+  }
+}
+
 declare module 'node:http' {
   namespace http {
     export interface IncomingMessage {
