@@ -34,10 +34,11 @@ MeetMind/
 │   ├── styles/           # Design tokens (Warm Ivory / Dark Charcoal themes) & responsive CSS
 │   ├── types/            # Domain TypeScript interfaces
 │   └── utils/            # Local date/time helpers, conflict checks, input sanitization, password strength
-└── tests/
-    ├── setup.ts
-    ├── engines.test.ts   # Unit tests for engines, security, export, search, overdue & conflict logic
-    └── app.test.tsx      # End-to-end UI workflow & routing tests
+├── server/               # Optional zero-dependency Node HTTP REST API & scrypt/JWT auth helpers
+├── scripts/              # Static quality audit script (npm run lint)
+├── docs/                 # API_SPEC.md, SECURITY.md, TESTING.md, DEPLOYMENT.md
+├── CHANGELOG.md          # Release history
+└── tests/                # 82 Vitest unit, HTTP integration, a11y, and UI component test files
 ```
 
 ---
@@ -83,6 +84,7 @@ Click **Quick Sign In as Demo Lead (Elena Vance)** on `/login`, or sign in manua
 
 ```bash
 npm run typecheck
+npm run lint
 npm test
 npm run build
 ```
