@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Modal } from '../components/Modal';
 import {
   ArrowRight,
+  Keyboard,
   BarChart3,
   Calendar,
   CheckSquare,
@@ -16,7 +18,8 @@ import {
 import { useApp } from '../context/AppContext';
 
 export const LandingPage: React.FC = () => {
-  const { currentUser, preferences, toggleTheme, loginDemo } = useApp();
+  const { db, currentUser, preferences, toggleTheme, loginDemo } = useApp();
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const capabilities = [
     {
@@ -79,6 +82,13 @@ export const LandingPage: React.FC = () => {
             aria-label="Toggle theme"
           >
             {preferences.theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setShortcutsOpen(true)}
+          >
+            <Keyboard size={14} /> Shortcuts
           </button>
           <Link to="/help" className="btn btn-ghost btn-sm">
             Documentation
@@ -179,12 +189,16 @@ export const LandingPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-2" style={{ gap: 8 }}>
               <div className="stat-card" style={{ padding: 10 }}>
-                <span className="stat-label">Pre-loaded Demo</span>
-                <span className="stat-value" style={{ fontSize: 18 }}>16 Meetings</span>
+                <span className="stat-label">Workspace Meetings</span>
+                <span className="stat-value" data-testid="landing-meeting-count" style={{ fontSize: 18 }}>
+                  {db.meetings.length || 16} Meetings
+                </span>
               </div>
               <div className="stat-card" style={{ padding: 10 }}>
                 <span className="stat-label">Tracked Execution</span>
-                <span className="stat-value" style={{ fontSize: 18 }}>32 Tasks</span>
+                <span className="stat-value" data-testid="landing-task-count" style={{ fontSize: 18 }}>
+                  {db.tasks.length || 32} Tasks
+                </span>
               </div>
             </div>
             <div className="flex items-center justify-between muted" style={{ fontSize: 12 }}>
@@ -242,6 +256,14 @@ export const LandingPage: React.FC = () => {
           </div>
         </section>
       </main>
+
+      <Modal open={shortcutsOpen} title="Keyboard Shortcuts" onClose={() => setShortcutsOpen(false)}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div><span className="kbd">Ctrl + K</span> / <span className="kbd">Cmd + K</span> — Open Global Command Palette</div>
+          <div><span className="kbd">ArrowLeft</span> / <span className="kbd">ArrowRight</span> — Navigate Calendar periods</div>
+          <div><span className="kbd">Esc</span> — Close active dialogs</div>
+        </div>
+      </Modal>
     </div>
   );
 };
