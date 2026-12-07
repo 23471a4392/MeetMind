@@ -90,7 +90,7 @@ export const SearchPage: React.FC = () => {
               ))}
             </div>
             {query.trim() && (
-              <span className="muted" style={{ fontSize: 12 }}>
+              <span className="muted" role="status" aria-live="polite" style={{ fontSize: 12 }}>
                 {hits.length} matching results
               </span>
             )}
