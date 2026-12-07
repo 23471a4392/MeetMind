@@ -408,3 +408,110 @@ gh pr create --base main --head <branch-name> --title "<PR Title>" --body-file .
   - Workflow YAML is valid and references real scripts in `package.json`.
   - `docs/ARCHITECTURE.md` accurately matches actual file paths and symbol names.
 - **Dependencies:** `MM-21` (for `npm run lint` step in CI, or temporarily run `typecheck` + `test` + `build`).
+
+
+---
+
+## 5. Extended 100+ PR Engineering Roadmap (MM-25 to MM-112)
+
+The tasks below extend MeetMind from its 12-PR v1.0 baseline (`#1`–`#12`) to 100+ genuine, independently tested Pull Requests across hooks, UI primitives, security, backend API, IndexedDB v2, scheduling, capture/AI, analytics, accessibility, tests, and documentation.
+
+### Batch A — Custom Hooks & Reusable UI Primitives (MM-25 to MM-34)
+- **MM-25** (`feature/hook-use-debounce`): `src/hooks/useDebounce.ts` + wire into `MeetingsPage`, `ActionItemsPage`, `DecisionsPage`, `SearchPage` + tests.
+- **MM-26** (`feature/hook-use-local-storage`): `src/hooks/useLocalStorageState.ts` with safe JSON parsing and storage-event sync + tests.
+- **MM-27** (`feature/hook-use-clipboard`): `src/hooks/useClipboard.ts` with copied state feedback + wire into `NotesGeneratorPage` & `NotesLibraryPage` + tests.
+- **MM-28** (`feature/ui-data-table`): `src/components/DataTable.tsx` generic sortable table + tests.
+- **MM-29** (`feature/ui-pagination`): `src/components/Pagination.tsx` accessible pagination controls + wire into `MeetingsPage` & `ActionItemsPage`.
+- **MM-30** (`feature/ui-tag-input`): `src/components/TagInput.tsx` chip/tag editor + wire into `CreateMeetingPage`.
+- **MM-31** (`feature/ui-skeleton-loader`): `src/components/Skeleton.tsx` loading skeletons + wire into `App.tsx` suspense fallback.
+- **MM-32** (`feature/ui-stat-card`): `src/components/StatCard.tsx` reusable KPI card + refactor `DashboardPage`.
+- **MM-33** (`feature/ui-avatar`): `src/components/Avatar.tsx` deterministic initials badge + wire into `AppShell` & `ProfilePage`.
+- **MM-34** (`feature/ui-form-field`): `src/components/FormField.tsx` accessible label/error/hint wrapper.
+
+### Batch B — Core Validation, Security & Export Utilities (MM-35 to MM-44)
+- **MM-35** (`fix/date-range-validation`): `isValidDateKey`, `isValidTime24`, `compareTimes` in `src/utils/date.ts` + tests.
+- **MM-36** (`feature/time-duration-presets`): `calculateEndTime` helper in `src/utils/date.ts` + auto-adjust end time in `CreateMeetingPage` + tests.
+- **MM-37** (`fix/security-url-sanitizer`): `sanitizeSafeUrl` blocking `javascript:`, `vbscript:`, and HTML `data:` URLs + tests.
+- **MM-38** (`feature/security-audit-log`): `src/services/auditLog.ts` local security/data audit log + tests.
+- **MM-39** (`feature/csv-utf8-bom`): UTF-8 BOM & CRLF normalization for Windows Excel in `exportEngine.ts` + tests.
+- **MM-40** (`feature/markdown-exporter`): Markdown `.md` export option in `exportEngine.ts` and `ReportsPage.tsx` + tests.
+- **MM-41** (`feature/notes-action-extractor`): `extractActionCandidates` & `extractDecisionCandidates` in `notesEngine.ts` + tests.
+- **MM-42** (`feature/transcript-srt-exporter`): `segmentsToVtt` & `segmentsToSrt` in `transcriptParser.ts` + download buttons in `TranscriptEditorPage` + tests.
+- **MM-43** (`feature/transcript-segment-ops`): `mergeAdjacentSegments` & `splitSegmentAt` in `transcriptParser.ts` + editor buttons + tests.
+- **MM-44** (`feature/transcript-word-stats`): `computeSpeakerTalkTimeStats` in `transcriptParser.ts` + speaker breakdown card + tests.
+
+### Batch C — Backend REST API (`server/`) & IndexedDB v2 (MM-45 to MM-56)
+- **MM-45** (`feature/backend-scaffold`): `server/package.json`, `server/tsconfig.json`, `server/src/config.ts`.
+- **MM-46** (`feature/backend-store`): `server/src/store.ts` JSON-backed entity store + tests.
+- **MM-47** (`feature/backend-auth-crypto`): `server/src/auth.ts` scrypt password hashing + HMAC-SHA256 JWT + tests.
+- **MM-48** (`feature/backend-validation`): `server/src/validators.ts` strict payload validation + tests.
+- **MM-49** (`feature/backend-meetings-routes`): `server/src/routes/meetings.ts` CRUD handlers + tests.
+- **MM-50** (`feature/backend-tasks-routes`): `server/src/routes/tasks.ts` CRUD handlers + tests.
+- **MM-51** (`feature/backend-decisions-routes`): `server/src/routes/decisions.ts` CRUD handlers + tests.
+- **MM-52** (`feature/backend-notes-routes`): `server/src/routes/notes.ts` & `transcripts.ts` handlers + tests.
+- **MM-53** (`feature/backend-health-router`): `server/src/server.ts` HTTP router with `/api/health`, CORS, & rate-limit guard + integration tests.
+- **MM-54** (`feature/remote-data-repository`): `src/services/remoteStorage.ts` implementing `DataRepository` over REST + mocked tests.
+- **MM-55** (`feature/storage-indexeddb-v2`): Upgrade `src/services/storage.ts` to `DB_VERSION = 2` with per-entity stores & migration + tests.
+- **MM-56** (`feature/storage-entity-queries`): Indexed query helpers (`getTasksByMeeting`, `getDecisionsByMeeting`) in `storage.ts` + tests.
+
+### Batch D — Meetings, Scheduling, Capture & Notes UX (MM-57 to MM-70)
+- **MM-57** (`feature/meeting-agenda-templates`): `src/data/agendaTemplates.ts` + template selector in `CreateMeetingPage` + tests.
+- **MM-58** (`feature/recurring-meetings`): `src/utils/recurrence.ts` (`generateRecurringDates`) + recurrence UI in `CreateMeetingPage` + tests.
+- **MM-59** (`feature/meeting-bulk-actions`): Bulk selection + Archive/Delete in `MeetingsPage.tsx`.
+- **MM-60** (`feature/meeting-quick-status`): Inline status switcher on `MeetingsPage.tsx` & `MeetingDetailPage.tsx`.
+- **MM-61** (`feature/meeting-notes-checklist`): Interactive agenda completion checkboxes on `MeetingDetailPage.tsx`.
+- **MM-62** (`feature/calendar-week-timegrid`): Enhanced weekly view highlighting & current-day indicator in `CalendarPage.tsx`.
+- **MM-63** (`feature/calendar-quick-schedule`): Quick-add `+` date link from `CalendarPage` to `/meetings/new?date=...`.
+- **MM-64** (`feature/capture-speech-bridge`): Opt-in `SpeechRecognition` live dictation bridge with capability fallback in `CaptureStudioPage.tsx`.
+- **MM-65** (`feature/capture-auto-timestamp`): Incremental timestamp helper & "Insert Timestamp" button in `CaptureStudioPage.tsx`.
+- **MM-66** (`feature/capture-sample-library`): `src/data/sampleTranscripts.ts` expanded sample transcripts + tests.
+- **MM-67** (`feature/notes-engine-provider`): `NotesAnalyzer` interface + opt-in external endpoint stub in `notesEngine.ts` + tests.
+- **MM-68** (`feature/notes-bulk-extract`): "Extract All Action Items" batch creator in `NotesGeneratorPage.tsx`.
+- **MM-69** (`feature/notes-markdown-preview`): Raw Markdown vs Structured toggle in `NotesLibraryPage.tsx`.
+- **MM-70** (`feature/notes-diff-wordcount`): Word count & reading time helper + badge in `NotesGeneratorPage` & `NotesLibraryPage`.
+
+### Batch E — Tasks, Decisions, Analytics, Search, Notifications & Profiles (MM-71 to MM-86)
+- **MM-71** (`feature/tasks-bulk-complete`): Multi-row select & bulk Complete/Priority update in `ActionItemsPage.tsx`.
+- **MM-72** (`feature/tasks-summary-strip`): Live summary strip (Total, Due Today, Overdue, Urgent, Completed %) in `ActionItemsPage.tsx`.
+- **MM-73** (`feature/tasks-subtasks`): Sub-checklist (`checklist`) on `ActionItem` + editor in `TaskDetailPage.tsx` + tests.
+- **MM-74** (`feature/decisions-impact-matrix`): Impact vs Status summary pills in `DecisionsPage.tsx`.
+- **MM-75** (`feature/decisions-csv-export`): Quick CSV export action on `DecisionsPage.tsx`.
+- **MM-76** (`feature/analytics-csv-export`): Export Analytics CSV summary button in `AnalyticsPage.tsx`.
+- **MM-77** (`feature/analytics-date-window`): Timeframe selector (`14d`, `30d`, `all`) in `AnalyticsPage.tsx` & `analytics.ts` + tests.
+- **MM-78** (`feature/analytics-attendance-rate`): Participant attendance rate calculation in `analytics.ts` & `AnalyticsPage.tsx` + tests.
+- **MM-79** (`feature/search-pinned-queries`): Pinned search queries in `UserPreferences` & `SearchPage.tsx`.
+- **MM-80** (`feature/search-keyboard-focus`): `/` focus shortcut & result count badges per category tab in `SearchPage.tsx`.
+- **MM-81** (`feature/notifications-filter-type`): Category filter tabs (`All`, `Unread`, `Meetings`, `Tasks`, `Notes`) in `NotificationsPage.tsx`.
+- **MM-82** (`feature/notifications-badge-sync`): Unread notification count synced to `document.title` in `AppShell.tsx`.
+- **MM-83** (`feature/team-directory-crud`): Add/remove workspace participants in `AppContext.tsx` & `ProfilePage.tsx`.
+- **MM-84** (`feature/profile-working-hours`): Working hours (`workStart`, `workEnd`) in `UserPreferences` wired to `suggestNextAvailableSlot`.
+- **MM-85** (`feature/dashboard-focus-filter`): "My Action Items" vs "All Team Tasks" filter toggle on `DashboardPage.tsx`.
+- **MM-86** (`feature/dashboard-skeleton-empty`): Empty-workspace onboarding banner on `DashboardPage.tsx`.
+
+### Batch F — Accessibility, Performance, Tests & Documentation (MM-87 to MM-112)
+- **MM-87** (`fix/a11y-skip-link`): Skip-to-main-content link & `#main-content` landmark in `AppShell.tsx` & `global.css`.
+- **MM-88** (`fix/a11y-modal-focus-trap`): Focus trap & focus restoration in `Modal.tsx` + tests.
+- **MM-89** (`fix/a11y-aria-live-announcer`): `aria-live="polite"` status announcer in `SearchPage.tsx` & `ToastContainer.tsx`.
+- **MM-90** (`fix/a11y-calendar-keyboard`): Keyboard left/right period navigation on `CalendarPage.tsx`.
+- **MM-91** (`fix/responsive-table-cards`): Mobile touch-target & table overflow CSS refinements in `global.css`.
+- **MM-92** (`feature/reports-print-view`): `@media print` stylesheet in `global.css` & Print button in `ReportsPage.tsx`.
+- **MM-93** (`feature/reports-meeting-selector-sync`): Auto-select latest completed meeting with notes & item counts in `ReportsPage.tsx`.
+- **MM-94** (`feature/landing-live-metrics`): Keyboard shortcuts modal & capabilities matrix on `LandingPage.tsx`.
+- **MM-95** (`feature/help-interactive-faq`): Searchable FAQ & troubleshooting accordion on `HelpPage.tsx`.
+- **MM-96** (`perf/memoize-analytics-selectors`): Memoized KPI selectors + 500-task benchmark test in `tests/performance.test.ts`.
+- **MM-97** (`perf/async-export-helper`): Async batch CSV/JSON builder helper in `exportEngine.ts` + tests.
+- **MM-98** (`test/capture-studio-component`): Component test suite `tests/capture.test.tsx`.
+- **MM-99** (`test/calendar-component`): Component test suite `tests/calendar.test.tsx`.
+- **MM-100** (`test/reports-and-settings`): Component test suite `tests/reports-settings.test.tsx`.
+- **MM-101** (`test/notes-library-component`): Component test suite `tests/notes-library.test.tsx`.
+- **MM-102** (`test/decisions-component`): Component test suite `tests/decisions.test.tsx`.
+- **MM-103** (`test/action-items-kanban`): Component test suite `tests/action-items.test.tsx`.
+- **MM-104** (`test/notifications-component`): Component test suite `tests/notifications.test.tsx`.
+- **MM-105** (`test/search-page-component`): Component test suite `tests/search.test.tsx`.
+- **MM-106** (`chore/lint-script-and-checks`): `scripts/lint-check.mjs` static quality checker + `npm run lint`.
+- **MM-107** (`docs/api-specification`): `docs/API_SPEC.md` REST API contract.
+- **MM-108** (`docs/security-threat-model`): `docs/SECURITY.md` security & browser storage threat model.
+- **MM-109** (`docs/testing-guide`): `docs/TESTING.md` testing guide.
+- **MM-110** (`docs/deployment-guide`): `docs/DEPLOYMENT.md` deployment & configuration guide.
+- **MM-111** (`docs/changelog-v2`): `CHANGELOG.md` release history.
+- **MM-112** (`docs/update-readme-and-progress`): Final `README.md` & `CONTRIBUTOR_PROGRESS.md` sync.
