@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -67,6 +67,31 @@ export const CalendarPage: React.FC = () => {
       setCursorDate(addDays(cursorDate, dir));
     }
   };
+
+  const navRef = useRef(navigateCursor);
+  navRef.current = navigateCursor;
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (conflictModalOpen || deleteTarget) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
+      ) {
+        return;
+      }
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navRef.current(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navRef.current(1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [conflictModalOpen, deleteTarget]);
 
   const monthCells = useMemo(() => {
     const dt = parseLocalDate(cursorDate);
@@ -172,6 +197,7 @@ export const CalendarPage: React.FC = () => {
               className="btn btn-secondary btn-sm"
               onClick={() => navigateCursor(-1)}
               aria-label="Previous period"
+              aria-keyshortcuts="ArrowLeft"
             >
               <ChevronLeft size={14} />
             </button>
@@ -187,6 +213,7 @@ export const CalendarPage: React.FC = () => {
               className="btn btn-secondary btn-sm"
               onClick={() => navigateCursor(1)}
               aria-label="Next period"
+              aria-keyshortcuts="ArrowRight"
             >
               <ChevronRight size={14} />
             </button>
