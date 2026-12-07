@@ -1,0 +1,11 @@
+{
+  "name": "meetmind-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Optional zero-dependency Node.js REST API for MeetMind",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "start": "node --experimental-strip-types src/server.ts"
+  }
+}
