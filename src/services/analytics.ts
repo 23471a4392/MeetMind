@@ -234,3 +234,48 @@ export function buildAnalyticsDatasets(
     productivityTrends,
   };
 }
+
+const kpiCache = new WeakMap<Meeting[], Map<string, DashboardKPIs>>();
+
+export function computeMemoizedDashboardKPIs(
+  meetings: Meeting[],
+  tasks: ActionItem[],
+  decisions: DecisionRecord[],
+  notes: MeetingNote[],
+  todayKey: string = toLocalDateKey()
+): DashboardKPIs {
+  const key = `${todayKey}|${tasks.length}|${decisions.length}|${notes.length}`;
+  let bucket = kpiCache.get(meetings);
+  if (!bucket) {
+    bucket = new Map<string, DashboardKPIs>();
+    kpiCache.set(meetings, bucket);
+  }
+  const hit = bucket.get(key);
+  if (hit) return hit;
+
+  const computed = computeDashboardKPIs(meetings, tasks, decisions, notes, todayKey);
+  bucket.set(key, computed);
+  return computed;
+}
+
+const datasetCache = new WeakMap<Meeting[], Map<string, AnalyticsDatasets>>();
+
+export function buildMemoizedAnalyticsDatasets(
+  meetings: Meeting[],
+  tasks: ActionItem[],
+  decisions: DecisionRecord[],
+  todayKey: string = toLocalDateKey()
+): AnalyticsDatasets {
+  const key = `${todayKey}|${tasks.length}|${decisions.length}`;
+  let bucket = datasetCache.get(meetings);
+  if (!bucket) {
+    bucket = new Map<string, AnalyticsDatasets>();
+    datasetCache.set(meetings, bucket);
+  }
+  const hit = bucket.get(key);
+  if (hit) return hit;
+
+  const computed = buildAnalyticsDatasets(meetings, tasks, decisions, todayKey);
+  bucket.set(key, computed);
+  return computed;
+}
