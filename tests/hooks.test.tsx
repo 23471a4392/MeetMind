@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDebounce } from '../src/hooks/useDebounce';
 import { useLocalStorageState } from '../src/hooks/useLocalStorageState';
+import { useClipboard } from '../src/hooks/useClipboard';
 
 describe('useDebounce hook', () => {
   afterEach(() => {
@@ -45,5 +46,25 @@ describe('useLocalStorageState hook', () => {
     });
     expect(result.current[0]).toEqual({ count: 5 });
     expect(localStorage.getItem('mm_test_key')).toBe('{"count":5}');
+  });
+});
+
+describe('useClipboard hook', () => {
+  it('writes text via navigator.clipboard and sets copied feedback', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    });
+    const { result } = renderHook(() => useClipboard(1000));
+    expect(result.current.copied).toBe(false);
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.copyText('Meeting Notes Markdown');
+    });
+    expect(ok).toBe(true);
+    expect(writeText).toHaveBeenCalledWith('Meeting Notes Markdown');
+    expect(result.current.copied).toBe(true);
   });
 });

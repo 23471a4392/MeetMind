@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  Check,
   CheckSquare,
   Copy,
   Info,
@@ -10,6 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useClipboard } from '../hooks/useClipboard';
 import {
   formatNotesAsMarkdown,
   generateStructuredNotes,
@@ -36,6 +38,7 @@ const SECTION_META: Array<{
 
 export const NotesGeneratorPage: React.FC = () => {
   const { db, saveNote, createTask, createDecision, notifyToast } = useApp();
+  const { copied, copyText } = useClipboard();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -138,10 +141,10 @@ export const NotesGeneratorPage: React.FC = () => {
 
   const handleCopy = async () => {
     if (!markdownPreview) return;
-    try {
-      await navigator.clipboard.writeText(markdownPreview);
+    const ok = await copyText(markdownPreview);
+    if (ok) {
       notifyToast('Copied Markdown notes to clipboard', 'success');
-    } catch {
+    } else {
       notifyToast('Clipboard unavailable in this browser context', 'error');
     }
   };
@@ -346,7 +349,7 @@ export const NotesGeneratorPage: React.FC = () => {
             {sections && (
               <div className="flex items-center gap-2 wrap">
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopy}>
-                  <Copy size={13} /> Copy
+                  {copied ? <Check size={13} /> : <Copy size={13} />} {copied ? 'Copied' : 'Copy'}
                 </button>
                 <button type="button" className="btn btn-primary btn-sm" onClick={handleSaveNotes}>
                   <Save size={13} /> Save Notes
