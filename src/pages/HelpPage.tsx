@@ -1,8 +1,41 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, Keyboard, ShieldCheck } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Keyboard, Search, ShieldCheck } from 'lucide-react';
+
+const FAQ_ITEMS = [
+  {
+    id: 'storage',
+    q: 'Where does MeetMind store my meetings, transcripts, and audio?',
+    a: 'All workspace entities are saved locally inside browser IndexedDB (meetmind_local_db), while theme and user preferences live in LocalStorage.',
+  },
+  {
+    id: 'limits',
+    q: 'What are the maximum upload limits for audio and transcripts?',
+    a: 'Transcript imports (TXT, VTT, SRT, MD, JSON) are capped at 5 MB, JSON workspace backups at 10 MB, and audio files at 50 MB.',
+  },
+  {
+    id: 'overdue',
+    q: 'How are Overdue action items computed?',
+    a: 'Any task whose status is not Completed and whose deadline precedes your local calendar date is automatically evaluated as Overdue.',
+  },
+  {
+    id: 'exports',
+    q: 'Which report formats support download?',
+    a: 'Reports Center supports live TXT, CSV (with formula-injection escaping), JSON, and multi-page A4 PDF exports.',
+  },
+];
 
 export const HelpPage: React.FC = () => {
+  const [faqQuery, setFaqQuery] = useState('');
+  const [openFaqId, setOpenFaqId] = useState<string | null>('storage');
+
+  const visibleFaqs = useMemo(() => {
+    const q = faqQuery.trim().toLowerCase();
+    if (!q) return FAQ_ITEMS;
+    return FAQ_ITEMS.filter(
+      (item) => item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q)
+    );
+  }, [faqQuery]);
   return (
     <div>
       <div className="page-header">
@@ -105,6 +138,65 @@ export const HelpPage: React.FC = () => {
               <strong>File Limits:</strong> Transcript imports are capped at 5 MB; audio uploads at
               50 MB; workspace JSON backups at 10 MB.
             </p>
+          </div>
+        </div>
+
+        <div className="card" style={{ gridColumn: '1 / -1' }}>
+          <div className="card-header wrap">
+            <strong className="card-title">Interactive Troubleshooting & FAQ</strong>
+            <div className="toolbar-search" style={{ minWidth: 240 }}>
+              <Search size={14} />
+              <input
+                type="search"
+                className="input"
+                placeholder="Search FAQ topics..."
+                aria-label="Search FAQ"
+                value={faqQuery}
+                onChange={(e) => setFaqQuery(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {visibleFaqs.length === 0 ? (
+              <div className="muted">No FAQ entries match your filter.</div>
+            ) : (
+              visibleFaqs.map((item) => {
+                const isOpen = openFaqId === item.id;
+                return (
+                  <div
+                    key={item.id}
+                    style={{
+                      border: '1px solid var(--border-subtle)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '8px 12px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="flex items-center justify-between"
+                      style={{
+                        width: '100%',
+                        background: 'transparent',
+                        border: 0,
+                        padding: 0,
+                        textAlign: 'left',
+                        fontWeight: 600,
+                      }}
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenFaqId(isOpen ? null : item.id)}
+                    >
+                      <span>{item.q}</span>
+                      {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                    </button>
+                    {isOpen && (
+                      <p className="muted" style={{ margin: '8px 0 0', fontSize: 13 }}>
+                        {item.a}
+                      </p>
+                    )}
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
 
