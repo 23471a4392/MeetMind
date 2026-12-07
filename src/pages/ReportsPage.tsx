@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { FileDown, FileText, Printer } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -22,9 +22,33 @@ const REPORT_TYPES: Array<{ id: ReportKind; label: string; desc: string }> = [
 export const ReportsPage: React.FC = () => {
   const { db, notifyToast } = useApp();
 
+  const recommendedMeetingId = useMemo(() => {
+    const sorted = [...db.meetings].sort((a, b) => b.date.localeCompare(a.date));
+    return (
+      sorted.find((m) => m.status === 'Completed' && Boolean(m.notesId))?.id ??
+      sorted.find((m) => Boolean(m.notesId))?.id ??
+      sorted[0]?.id ??
+      ''
+    );
+  }, [db.meetings]);
+
   const [reportKind, setReportKind] = useState<ReportKind>('meeting_minutes');
-  const [selectedMeetingId, setSelectedMeetingId] = useState(db.meetings[0]?.id ?? '');
+  const [selectedMeetingId, setSelectedMeetingId] = useState(recommendedMeetingId);
   const [previewFormat, setPreviewFormat] = useState<'txt' | 'csv' | 'json'>('txt');
+
+  useEffect(() => {
+    if (!selectedMeetingId || !db.meetings.some((m) => m.id === selectedMeetingId)) {
+      if (recommendedMeetingId) setSelectedMeetingId(recommendedMeetingId);
+    }
+  }, [db.meetings, recommendedMeetingId, selectedMeetingId]);
+
+  const linkedCounts = useMemo(
+    () => ({
+      tasks: db.tasks.filter((t) => t.meetingId === selectedMeetingId).length,
+      decisions: db.decisions.filter((d) => d.meetingId === selectedMeetingId).length,
+    }),
+    [db.decisions, db.tasks, selectedMeetingId]
+  );
 
   const payload = useMemo(
     () => buildReportPayload(reportKind, db, selectedMeetingId),
@@ -113,6 +137,9 @@ export const ReportsPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                <div className="muted" data-testid="report-linked-counts" style={{ fontSize: 11, marginTop: 6 }}>
+                  Linked records: {linkedCounts.tasks} action items • {linkedCounts.decisions} decisions
+                </div>
               </div>
             )}
 
