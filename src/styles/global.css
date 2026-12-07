@@ -910,3 +910,19 @@ button {
   border-radius: 2px;
   font-weight: 600;
 }
+
+/* Accessibility: Skip to main content link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 9999;
+  padding: 8px 14px;
+  background: var(--accent-primary);
+  color: var(--text-inverse);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}
+.skip-link:focus {
+  left: 12px;
+}
