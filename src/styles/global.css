@@ -945,3 +945,28 @@ button {
     justify-content: flex-start;
   }
 }
+
+/* Print Stylesheet (MM-92) */
+@media print {
+  .sidebar,
+  .topbar,
+  .no-print,
+  .skip-link,
+  .toast-container {
+    display: none !important;
+  }
+
+  .app-shell,
+  .app-main,
+  .page-content {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .card {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
