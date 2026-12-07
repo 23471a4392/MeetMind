@@ -313,3 +313,20 @@ export function triggerBrowserDownload(blob: Blob, filename: string): void {
   document.body.removeChild(anchor);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function buildReportPayloadAsync(
+  kind: ReportKind,
+  db: MeetMindDatabaseState,
+  selectedMeetingId?: string
+): Promise<ReportPayload> {
+  await Promise.resolve();
+  return buildReportPayload(kind, db, selectedMeetingId);
+}
+
+export async function createReportBlobAsync(
+  payload: ReportPayload,
+  format: ExportFormat
+): Promise<{ blob: Blob; filename: string }> {
+  await Promise.resolve();
+  return createReportBlob(payload, format);
+}
