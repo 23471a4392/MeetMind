@@ -16,6 +16,8 @@ const FOCUSABLE_SELECTOR =
 export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, footer, large }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -33,7 +35,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && panelRef.current) {
@@ -57,7 +59,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
       window.removeEventListener('keydown', onKey);
       previousFocusRef.current?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -68,7 +70,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
       aria-modal="true"
       aria-label={title}
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) onCloseRef.current();
       }}
     >
       <div
@@ -81,7 +83,7 @@ export const Modal: React.FC<ModalProps> = ({ open, title, onClose, children, fo
           <button
             type="button"
             className="btn btn-ghost btn-icon"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             aria-label="Close modal"
           >
             <X size={16} />
