@@ -926,3 +926,22 @@ button {
 .skip-link:focus {
   left: 12px;
 }
+
+/* Responsive mobile table wrappers and touch targets (MM-91) */
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .btn-sm,
+  .tab-btn {
+    min-height: 36px;
+  }
+
+  .page-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
