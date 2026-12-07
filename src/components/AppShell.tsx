@@ -120,6 +120,9 @@ export const AppShell: React.FC = () => {
 
   return (
     <div className="app-shell">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <div
         className={`sidebar-backdrop ${mobileOpen ? 'open' : ''}`}
         onClick={() => setMobileOpen(false)}
@@ -336,7 +339,7 @@ export const AppShell: React.FC = () => {
           </div>
         </header>
 
-        <main className="page-content">
+        <main id="main-content" tabIndex={-1} className="page-content">
           <Outlet />
         </main>
       </div>
