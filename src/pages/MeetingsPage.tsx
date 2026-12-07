@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { MeetingStatusBadge } from '../components/StatusBadge';
 import { useApp } from '../context/AppContext';
+import { useDebounce } from '../hooks/useDebounce';
 import type { MeetingStatus, MeetingType } from '../types';
 import { calculateDurationMinutes, formatDate, formatTime } from '../utils/date';
 
@@ -43,13 +44,14 @@ export const MeetingsPage: React.FC = () => {
 
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search, 150);
   const [statusFilter, setStatusFilter] = useState<string>('active');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'title'>('date-desc');
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = debouncedSearch.trim().toLowerCase();
     return db.meetings
       .filter((m) => {
         if (statusFilter === 'active' && m.status === 'Archived') return false;
@@ -68,7 +70,7 @@ export const MeetingsPage: React.FC = () => {
           return `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`);
         return `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`);
       });
-  }, [db.meetings, search, statusFilter, typeFilter, sortBy]);
+  }, [db.meetings, debouncedSearch, statusFilter, typeFilter, sortBy]);
 
   const groupedByDate = useMemo(() => {
     const map = new Map<string, typeof filtered>();
